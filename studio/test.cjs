@@ -46,13 +46,22 @@ const ui={}, scenes=[];
 function Option(name,value,initial,selected){return {value,selected}}
 for(const [,tag,id,attrs] of html.matchAll(/<([a-z]+)[^>]*? id="([\w-]+)"([^>]*)>/g)){
   const value=(attrs.match(/value="(.*?)"/)||[])[1]||'';
-  ui[id]={value,style:{},focus(){},querySelector:()=>({}),add(o){if(o.selected)this.value=o.value}};
+  ui[id]={value,style:{},focus(){},setAttribute(){},querySelector:()=>null,add(o){if(o.selected)this.value=o.value}};
 }
 const window={WuhanFlight:{mount(host){assert.equal(host,ui.flight);return {setRoute:names=>scenes.push(Array.from(names))}}}};
 const context=vm.createContext({window,document:{getElementById:id=>ui[id]},Option,console});
 scripts.forEach(([,s])=>vm.runInContext(s,context));
 const initial=['江汉路站','黎黄陂路','平和打包厂'];
+assert.deepEqual(scenes,[]);
+assert.ok(html.includes('poster="media/hankou-poster.jpg" src="media/hankou-route.mp4"'));
+assert.ok(html.includes('固定示例短片，不随你的行程变化'));
+ui['show-map'].onclick();
+assert.equal(ui['film-panel'].hidden,true);
+assert.equal(ui['map-panel'].hidden,false);
 assert.deepEqual(scenes.at(-1),initial);
+ui['show-film'].onclick();
+assert.equal(ui['film-panel'].hidden,false);
+assert.equal(ui['map-panel'].hidden,true);
 ui.delay.onclick();
 assert.deepEqual(scenes.at(-1),['江汉路站','平和打包厂']);
 assert.match(ui.view.innerHTML,/再停一站就留不够/);
