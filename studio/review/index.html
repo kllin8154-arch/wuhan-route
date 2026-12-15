@@ -24,7 +24,7 @@ form{border-top:1px solid var(--line);border-bottom:1px solid var(--line);paddin
 /* Trip first; film is optional, never in place of the current estimate. */
 .departure{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 18px;padding:11px 14px;background:#ede3d1;border:1px solid #ded0ba;border-left:3px solid var(--red)}.departure-title{display:flex;gap:10px;align-items:baseline}.departure-title span,.departure-note{font-size:13px;color:#5e4c3f}.departure-title strong{font:700 28px/1.05 ui-monospace,monospace;color:var(--red);letter-spacing:-.04em}.departure-unavailable{font-weight:700}.departure a{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 6px;font-size:13px;font-weight:700;text-underline-offset:3px}.map-controls button,.map-pins button,.scene-switch button{min-height:44px}.segment-bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;margin:6px 0 0}.segment-bar:empty,.map-leg-note:empty{display:none}.map-leg-note{font-size:12px;color:var(--muted);margin:5px 0 0}.segment-title{font-size:12px;color:var(--muted);margin-right:1px}.segment-bar button{min-height:44px;border:1px solid var(--line);background:#fbf6ed;padding:4px 9px;font-size:12px}.segment-bar [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}.timeline-segment{background:transparent;border:0;font-size:13px;color:var(--red);text-decoration:underline;text-underline-offset:3px;padding:0;min-height:44px}.timeline-segment[aria-pressed=true]{font-weight:700}.is-draft .timeline-segment{display:none}.show-status{font-size:13px}
 @media(max-width:820px){.top{padding-bottom:13px}.departure{margin-bottom:11px;padding:9px 10px}.departure-title strong{font-size:25px}.departure-note{font-size:12px}.scene-switch button{font-size:12px;padding-inline:7px}.atlas-head{gap:5px}.atlas-head .cap{letter-spacing:.07em}.map-shell canvas{height:clamp(270px,55svh,375px)}}
-</style><link rel="stylesheet" href="scene-view.css?v=4775a04e42ac"><link rel="stylesheet" href="city.css?v=b2a18cb7354d"></head>
+</style><link rel="stylesheet" href="scene-view.css"><link rel="stylesheet" href="city.b2a18cb7354d.css"></head>
 <body><header><span class="brand">江城留白</span><span class="edition">武汉 · 汉口步行小记</span></header>
 <main>
 <div id="city-intro" class="top">
@@ -105,13 +105,13 @@ form{border-top:1px solid var(--line);border-bottom:1px solid var(--line);paddin
  </div>
 </dialog>
 <footer>江城留白 / 汉口小范围离线演示 · 定位需主动授权，不保存</footer>
-<script src="data/hankou.js?v=5da09cacad37"></script>
-<script src="data/location-graph.js?v=a0a08fb31cee"></script>
-<script src="location-route.js?v=48bafc76f32e"></script>
-<script src="data/city.js?v=7526c4551832"></script>
-<script src="data/wuhan-water.js?v=654ec8e5bf6c"></script>
-<script src="media/films/catalog.js?v=872007207cee"></script>
-<script src="city-atlas.js?v=a7b0b3e130f8"></script>
+<script src="data/hankou.js"></script>
+<script src="data/location-graph.js"></script>
+<script src="location-route.js"></script>
+<script src="data/city.js"></script>
+<script src="data/wuhan-water.js"></script>
+<script src="media/films/catalog.js"></script>
+<script src="city-atlas.a7b0b3e130f8.js"></script>
 <script id="engine">
 const places=[
  ['江汉路站'],['大智路站'],['平和打包厂'],['黎黄陂路',22,'老街散步','不用进馆，也能看见汉口的老街尺度。把时间留给一段慢走，走到路口就折返。'],
@@ -174,9 +174,9 @@ function time(t){
 }
 
 </script>
-<script src="data/scenes.js?v=d4c265548837"></script>
-<script src="scene-view.js?v=fe9e51e3ceeb"></script>
-<script src="real-map.js?v=d97abfb17743"></script>
+<script src="data/scenes.js"></script>
+<script src="scene-view.js"></script>
+<script src="real-map.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const place=i=>places[i][0];
@@ -405,4 +405,4 @@ window.HankouWalk={
  }
 };
 </script>
-<script src="city-shell.js?v=fd388ff3e796"></script></body></html>
+<script src="city-shell.js"></script></body></html>
