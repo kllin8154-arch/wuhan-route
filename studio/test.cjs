@@ -86,7 +86,7 @@ assert.deepEqual(scenes.at(-1).route,initial);
 assert.match(ui['departure-data'].innerHTML,/预计到达/);
 assert.match(ui['map-legs'].innerHTML,/第 2 段/);
 const clickSegment=(index,fromTimeline=false)=>{
-  ui[fromTimeline?'view':'map-legs'].onclick({target:{closest:()=>({dataset:{segment:String(index)}})}});
+  ui[fromTimeline?'view':'map-legs'].onclick({target:{closest:s=>s.includes('data-segment')?({dataset:{segment:String(index)}}):null}});
 };
 clickSegment(1,true);assert.equal(segmentCalls.at(-1),1);
 onOverview();assert.equal(segmentCalls.at(-1),1); // Native map has already returned to overview.

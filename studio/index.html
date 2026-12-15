@@ -24,7 +24,7 @@ form{border-top:1px solid var(--line);border-bottom:1px solid var(--line);paddin
 /* Trip first; film is optional, never in place of the current estimate. */
 .departure{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 18px;padding:11px 14px;background:#ede3d1;border:1px solid #ded0ba;border-left:3px solid var(--red)}.departure-title{display:flex;gap:10px;align-items:baseline}.departure-title span,.departure-note{font-size:13px;color:#5e4c3f}.departure-title strong{font:700 28px/1.05 ui-monospace,monospace;color:var(--red);letter-spacing:-.04em}.departure-unavailable{font-weight:700}.departure a{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 6px;font-size:13px;font-weight:700;text-underline-offset:3px}.map-controls button,.map-pins button,.scene-switch button{min-height:44px}.segment-bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;margin:6px 0 0}.segment-bar:empty,.map-leg-note:empty{display:none}.map-leg-note{font-size:12px;color:var(--muted);margin:5px 0 0}.segment-title{font-size:12px;color:var(--muted);margin-right:1px}.segment-bar button{min-height:44px;border:1px solid var(--line);background:#fbf6ed;padding:4px 9px;font-size:12px}.segment-bar [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}.timeline-segment{background:transparent;border:0;font-size:13px;color:var(--red);text-decoration:underline;text-underline-offset:3px;padding:0;min-height:44px}.timeline-segment[aria-pressed=true]{font-weight:700}.is-draft .timeline-segment{display:none}.show-status{font-size:13px}
 @media(max-width:820px){.top{padding-bottom:13px}.departure{margin-bottom:11px;padding:9px 10px}.departure-title strong{font-size:25px}.departure-note{font-size:12px}.scene-switch button{font-size:12px;padding-inline:7px}.atlas-head{gap:5px}.atlas-head .cap{letter-spacing:.07em}.map-shell canvas{height:clamp(270px,55svh,375px)}}
-</style></head>
+</style><link rel="stylesheet" href="scene-view.css"></head>
 <body><header><span class="brand">江城留白</span><span class="edition">武汉 · 汉口步行小记</span></header>
 <main>
 <div class="top"><div><p class="kicker cap">汉口手记 · 第一站</p><h1>赴约前，<span>留一站。</span></h1><p class="intro">赴约时间不变，沿江多看一眼。</p></div>
@@ -63,7 +63,20 @@ form{border-top:1px solid var(--line);border-bottom:1px solid var(--line);paddin
 <div id="tools" class="tools" hidden><button id="skip">跳过这一站</button><button id="delay">试试晚 15 分钟</button><button id="undo">撤销刚才的调整</button></div>
 <p class="caution">采用离线街道路网，不含实时路况、天气、开放时间和准确入口。行前请核对。</p></div></div></section>
 <details><summary>关于这一站和武汉</summary><p>停留点只推荐一个，优先考虑不必进馆的汉口街区；若停留后不足 15 分钟缓冲，就不加这一站。地图使用开源街道和地理数据；参考站点不是精确入口。写实短片为 AI 生成，不是无人机实拍。可参阅<a href="https://www.wuhan.gov.cn/ztzl/25zt/zjwhxq/202505/t20250521_2584437.shtml" rel="noopener noreferrer">武汉市政府的江岸区街区介绍</a>。</p><p>独立演示 · 相关公开资料：<a href="https://www.dlife.love/community/" rel="noopener noreferrer">数命 SPU 社区</a> / <a href="https://www.dlife.love/saig/" rel="noopener noreferrer">SAIG 赛事</a>。与主办方无隶属关系。</p></details>
-</main><footer>江城留白 / 汉口小范围离线演示 · 不读取定位，不保存输入</footer>
+</main>
+<dialog id="place-scene" aria-modal="true" aria-labelledby="scene-title">
+ <div class="scene-layout">
+  <div class="scene-photo-area"><img class="scene-photo" hidden alt=""><p class="scene-placeholder" role="status"></p></div>
+  <div class="scene-toolbar"><small id="scene-phase">地点资料</small><button class="scene-close" id="scene-close" type="button">返回行程</button></div>
+  <article class="scene-sheet" aria-label="地点详卡">
+   <p class="scene-kicker">从地图，到现场</p>
+   <h2 id="scene-title"></h2><p class="scene-copy" id="scene-description"></p>
+   <dl class="scene-info"><div><dt>在这条行程里</dt><dd id="scene-plan"></dd></div><div><dt>出发前核对</dt><dd id="scene-caveat"></dd></div></dl>
+   <div class="scene-credit"><p hidden id="scene-photo-caption"></p><p hidden id="scene-rights"></p><div class="scene-links"><a hidden target="_blank" rel="noopener noreferrer" id="scene-source">查看照片原件 ↗</a><a hidden target="_blank" rel="noopener noreferrer" id="scene-map-link">在 OpenStreetMap 查此点 ↗</a></div></div>
+  </article>
+ </div>
+</dialog>
+<footer>江城留白 / 汉口小范围离线演示 · 不读取定位，不保存输入</footer>
 <script src="data/hankou.js"></script>
 <script id="engine">
 const places=[
@@ -123,13 +136,15 @@ function time(t){
 }
 
 </script>
+<script src="data/scenes.js"></script>
+<script src="scene-view.js"></script>
 <script src="real-map.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const place=i=>places[i][0];
 for(const id of ['from','to'])places.forEach(([name],i)=>{if(enabled(i))$(id).add(new Option(name+(geodata.stops[name].approximate?' · 参考点':''),i,i===(id==='from'?0:2),i===(id==='from'?0:2)));});
 let base, current, history=[];
-let flight, latestPlaces=[], latestPaths=[], segmentIndex=-1;
+let flight, latestPlaces=[], latestPaths=[], segmentIndex=-1, sceneView;
 const CHAPTERS=[
  {time:0,map:'江汉路站',note:'在地图上看江汉路站出发点；不把片头当作该站实景。'},
  {time:3.1,map:'黎黄陂路',note:'在地图上看这条示例路线的中途站。'},
@@ -150,7 +165,7 @@ function showScene(view){
    flight=window.WuhanFlight.mount(host,{onFocus:name=>{
     const chapter=CHAPTERS.findIndex(c=>c.map===name);
     if(chapter>=0)mapChapter=chapter;
-   },onOverview:()=>setSegment(-1,{refit:false})});
+   },onOverview:()=>setSegment(-1,{refit:false}),onInspect:(name,origin)=>sceneView?.open(name,origin)});
    flight.setRoute(latestPlaces,latestPaths);
   }catch(e){console.error('地图场景未能加载',e);}
  }
@@ -225,7 +240,20 @@ function routeClick(e,fromTimeline){
  if(b)setSegment(+b.dataset.segment,{fromTimeline});
 }
 $('map-legs').onclick=e=>routeClick(e,false);
-$('view').onclick=e=>routeClick(e,true);
+$('view').onclick=e=>{
+ const placeButton=e.target?.closest?.('button[data-place-scene]');
+ if(placeButton){sceneView?.open(placeButton.dataset.placeScene,placeButton);return;}
+ routeClick(e,true);
+};
+function placeContext(name){
+ const r=current;if(!Number.isFinite(r?.arrival))return null;
+ const s=r.selected;
+ return window.HankouSceneView?.routeBrief(name,[
+  {name:place(r.from),when:time(r.depart),detail:'从这里出发'},
+  ...(s?[{name:place(s.id),when:time(s.at),detail:'预计停 '+s.stay+' 分钟，'+time(s.leave)+' 离开'}]:[]),
+  {name:place(r.to),when:time(r.arrival),detail:'预计到达；最晚 '+time(r.deadline)}
+ ]);
+}
 $('edit-trip').onclick=()=>{$('to').focus();};
 function departure(r){
  if(draft)return '<p class="departure-unavailable">出发安排未应用</p><p class="departure-note">下方保留上一次路线。提交后会重新算到达时间。</p>';
@@ -249,14 +277,15 @@ function draw(note=''){
  const heading=s?('留一站：'+place(s.id)):r.state==='late'?'按这组时间，来不及。':'不绕路，直接赴约。';
  const advice=s?places[s.id][3]:r.state==='late'?'跳过所有停留。先核实更快的交通方式，或联系对方调整到达时间。':r.state==='tight'?'直走预计能赶上，但不足 15 分钟缓冲。行前先核实实际耗时。':'这段时间留给走路和找入口，不另加停留。';
  const status=(r.slack<0?'预计晚 '+(-r.slack)+' 分钟':'预计提前 '+r.slack+' 分钟')+' · 步行约 '+lengthText(r.meters);
- const row=(t,name,desc,key=false,legIndex=-1)=>{
+ const row=(t,name,desc,key=false,legIndex=-1,location='')=>{
   const p=r.paths[legIndex];
   return '<li><time class="clock'+(key?' key':'')+'">'+time(t)+'</time><div><b>'+name+'</b><p>'+desc+'</p>'+
+  (location?'<button class="location-trigger" type="button" data-place-scene="'+location+'" aria-haspopup="dialog" aria-label="查看地点：'+location+'">看地点 <span aria-hidden="true">↗</span></button>':'')+
   (p?.meters?'<button class="timeline-segment" type="button" data-segment="'+legIndex+'" aria-pressed="false">地图看第 '+(legIndex+1)+' 段 <span aria-hidden="true">↗</span></button>':'')+'</div></li>';
  };
- const timeline=row(r.depart,place(r.from)+' · 出发',r.direct===0&&!s?'起点与终点相同':(s?'第一段步行约 '+s.a+' 分钟 · '+lengthText(r.paths[0].meters):'步行约 '+r.direct+' 分钟 · '+lengthText(r.paths[0].meters)),false,0)+
- (s?row(s.at,place(s.id)+' · '+places[s.id][2],'停约 '+s.stay+' 分钟，'+time(s.leave)+' 按计划离开。下一段步行约 '+s.b+' 分钟 · '+lengthText(r.paths[1].meters),false,1):'')+
- row(r.arrival,place(r.to)+' · 预计到达',(s?'后一段步行约 '+s.b+' 分钟 · ':'')+'约定最晚 '+time(r.deadline),true);
+ const timeline=row(r.depart,place(r.from)+' · 出发',r.direct===0&&!s?'起点与终点相同':(s?'第一段步行约 '+s.a+' 分钟 · '+lengthText(r.paths[0].meters):'步行约 '+r.direct+' 分钟 · '+lengthText(r.paths[0].meters)),false,0,place(r.from))+
+ (s?row(s.at,place(s.id)+' · '+places[s.id][2],'停约 '+s.stay+' 分钟，'+time(s.leave)+' 按计划离开。下一段步行约 '+s.b+' 分钟 · '+lengthText(r.paths[1].meters),false,1,place(s.id)):'')+
+ row(r.arrival,place(r.to)+' · 预计到达',(s?'后一段步行约 '+s.b+' 分钟 · ':'')+'约定最晚 '+time(r.deadline),true,-1,place(r.to));
  const cutoff=s?s.latest:r.latest;
  const metric=cutoff>=0?'为保留 15 分钟缓冲，'+(s?'最晚离开这一站':'最晚从起点出发')+' <strong>'+time(cutoff)+'</strong>。':'在当天出发也留不到 15 分钟缓冲。';
  $('view').innerHTML='<div class="split"><div class="summary"><p class="status">'+status+'</p><h2>'+heading+'</h2><p class="recommend">'+advice+'</p><p class="metric">'+metric+'</p></div><ol class="timeline">'+timeline+'</ol></div><p class="change">'+note+'</p>';
@@ -289,5 +318,10 @@ $('form').onsubmit=e=>{e.preventDefault();read();showScene('map');$('result').fo
 $('delay').onclick=()=>adjust('delay');
 $('skip').onclick=()=>adjust('skip');
 $('undo').onclick=()=>{if(history.length){base=history.pop();current=build();draw('已恢复上一次行程。');}};
+sceneView=window.HankouSceneView?.start($('place-scene'),{
+ point:name=>geodata?.stops?.[name],
+ context:placeContext,fallbackFocus:()=>$('show-map'),
+ pause:()=>{if(typeof film.pause==='function')film.pause();}
+});
 read();showScene('map');
 </script></body></html>

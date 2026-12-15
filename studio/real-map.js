@@ -1,11 +1,11 @@
 // Canvas renderer for a local OpenStreetMap-derived snapshot. No network requests.
 window.WuhanFlight=(()=>{
- function mount(host,{onFocus,onOverview}={}){
+ function mount(host,{onFocus,onOverview,onInspect}={}){
   const data=window.HankouGeodata;
   if(!data?.bounds||!data?.ways?.length){
    host.innerHTML='<p class="scene-fallback">地理数据不可用，不能显示地图或补画路线。</p>';return {setRoute(){},focusStop(){return false;},selectSegment(){return false;}};
   }
-  host.innerHTML='<div class="map-shell"><div class="map-top"><span>汉口 · 步行路网</span><div class="map-controls" role="group" aria-label="地图缩放"><button type="button" data-map="out" aria-label="缩小">−</button><button type="button" data-map="in" aria-label="放大">＋</button><button type="button" data-map="fit">全览</button></div></div><canvas tabindex="0" aria-label="汉口步行地图，方向键平移，正负键缩放，Home 回到路线全览"></canvas><div class="map-pins" role="group" aria-label="路线站点"></div><p class="map-place-note" role="status"></p><div class="map-foot"><span class="map-scale" aria-hidden="true"></span><span><a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <time></time></span></div></div>';
+  host.innerHTML='<div class="map-shell"><div class="map-top"><span>汉口 · 步行路网</span><div class="map-controls" role="group" aria-label="地图缩放"><button type="button" data-map="out" aria-label="缩小">−</button><button type="button" data-map="in" aria-label="放大">＋</button><button type="button" data-map="fit">全览</button></div></div><canvas tabindex="0" aria-label="汉口步行地图，可点按路线标记查看地点。方向键平移，正负键缩放，Home 回到路线全览"></canvas><div class="map-pins" role="group" aria-label="路线站点"></div><p class="map-place-note" role="status"></p><div class="map-foot"><span class="map-scale" aria-hidden="true"></span><span><a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <time></time></span></div></div>';
   const q=s=>host.querySelector(s), cv=q('canvas'), c=cv.getContext('2d');
   const pinlist=q('.map-pins');
   q('.map-foot time').textContent=String(data.fetchedAt||'').slice(0,10)||'离线快照';
@@ -77,12 +77,13 @@ window.WuhanFlight=(()=>{
    pinPx=[];
    [...new Set(names)].forEach((name,i)=>{
     const loc=point(name);if(!loc)return;
-    const [x,y]=pxy(loc);pinPx.push([x,y,name]);
+    const [x,y]=pxy(loc);
     c.beginPath();c.arc(x,y,focus===name?10:7,0,Math.PI*2);c.fillStyle=focus===name?'#253931':'#98382b';c.fill();c.lineWidth=2;c.strokeStyle='#fff8eb';c.stroke();
     c.font='600 12px system-ui';c.textAlign='center'; c.textBaseline='middle';
     const text=data.stops[name].approximate?name+'（参考点）':name;
     const tw=c.measureText(text).width+12;
     const tx=clamp(x,tw/2+3,w-tw/2-3),ty=y+(i%2?22:-21);
+    pinPx.push([x,y,name,tx-tw/2,ty-9,tw]);
     c.fillStyle='#fff9ee';c.fillRect(tx-tw/2,ty-9,tw,18);c.fillStyle='#3e352d';c.fillText(text,tx,ty);
    });
    const step=zoom*100>=27?100:zoom*250>=35?250:500, scale=q('.map-scale');
@@ -103,14 +104,18 @@ window.WuhanFlight=(()=>{
   cv.addEventListener('pointermove',e=>{
    if(!pointers.has(e.pointerId))return;
    const before=[...pointers.values()],at=local(e);pointers.set(e.pointerId,at);
-   if(tap&&Math.hypot(at[0]-tap[0],at[1]-tap[1])>6)tap=null;
+   if(tap){
+    if(Math.hypot(at[0]-tap[0],at[1]-tap[1])<=6)return;
+    tap=null;
+   }
    const after=[...pointers.values()],a=center(before),b=center(after),old=separation(before),now=separation(after);
    if(old>5&&now>5)factor(now/old,...a);
    move(b[0]-a[0],b[1]-a[1]);
   });
   function release(e,select){
    if(select&&tap&&pointers.size===1&&pointers.has(e.pointerId)){
-    const [x,y]=local(e), hit=pinPx.find(([px,py])=>Math.hypot(x-px,y-py)<16);if(hit)focusStop(hit[2]);
+    const [x,y]=local(e), hit=pinPx.find(([px,py,,l,t,w])=>Math.hypot(x-px,y-py)<20||(x>=l&&x<=l+w&&y>=t&&y<=t+18));
+    if(hit){if(onInspect)onInspect(hit[2],cv);else focusStop(hit[2]);}
    }
    tap=null;pointers.delete(e.pointerId);
   }
@@ -144,7 +149,9 @@ window.WuhanFlight=(()=>{
     if(!point(name))return;
     const b=document.createElement('button');b.type='button';b.dataset.pin=name;
     b.textContent=String(i+1).padStart(2,'0')+' '+name+(data.stops[name].approximate?' · 参考点':'');
-    b.setAttribute('aria-pressed','false');b.onclick=()=>focusStop(name);pinlist.append(b);
+    b.setAttribute('aria-pressed','false');
+    if(onInspect){b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-label','查看地点：'+name);}
+    b.onclick=()=>{if(onInspect)onInspect(name,b);else focusStop(name);};pinlist.append(b);
    });
    fit();
   }
