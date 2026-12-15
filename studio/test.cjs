@@ -42,13 +42,13 @@ for(const delay of [0,15,45]){
 }
 console.log('PASS: boundary tests and '+count+' route cases');
 
-const ui={}, scenes=[];
+const ui={}, scenes=[], mapFocus=[]; let pinChanged;
 function Option(name,value,initial,selected){return {value,selected}}
 for(const [,tag,id,attrs] of html.matchAll(/<([a-z]+)[^>]*? id="([\w-]+)"([^>]*)>/g)){
   const value=(attrs.match(/value="(.*?)"/)||[])[1]||'';
-  ui[id]={value,style:{},focus(){},setAttribute(){},querySelector:()=>null,add(o){if(o.selected)this.value=o.value}};
+  ui[id]={value,style:{},attrs:{},focus(){},setAttribute(k,v){this.attrs[k]=v;},querySelector:()=>null,add(o){if(o.selected)this.value=o.value}};
 }
-const window={WuhanFlight:{mount(host){assert.equal(host,ui.flight);return {setRoute:names=>scenes.push(Array.from(names))}}}};
+const window={WuhanFlight:{mount(host,options){assert.equal(host,ui.flight);pinChanged=options.onFocus;return {setRoute:names=>scenes.push(Array.from(names)),focusStop:name=>{mapFocus.push(name);pinChanged(name);}}}}};
 const context=vm.createContext({window,document:{getElementById:id=>ui[id]},Option,console});
 scripts.forEach(([,s])=>vm.runInContext(s,context));
 const initial=['江汉路站','黎黄陂路','平和打包厂'];
@@ -75,4 +75,26 @@ assert.match(ui.view.innerHTML,/来不及/);
 ui.deadline.value='10:28';
 ui.form.onsubmit({preventDefault(){}});
 assert.deepEqual(scenes.at(-1),[]);
-console.log('PASS: rendered route-state and map synchronization using a simulated UI');
+assert.equal(ui['map-film'].hidden,true);
+ui['chapter-1'].onclick();
+assert.equal(ui['chapter-1'].attrs['aria-pressed'],'true');
+assert.equal(ui.film.currentTime,undefined);
+ui.film.readyState=1; ui.film.duration=15.08; ui.film.onloadedmetadata();
+assert.equal(ui.film.currentTime,3.1);
+ui.film.currentTime=8.9; ui.film.ontimeupdate();
+assert.equal(ui['chapter-2'].attrs['aria-pressed'],'true');
+ui.example.onclick();
+assert.equal(ui.start.value,'10:30'); assert.equal(ui.deadline.value,'11:45');
+assert.equal(ui.from.value,'0'); assert.equal(ui.to.value,'2');
+assert.equal(ui['map-panel'].hidden,false);
+assert.deepEqual(scenes.at(-1),initial);
+assert.equal(mapFocus.at(-1),'平和打包厂');
+assert.equal(ui['map-film'].hidden,false);
+pinChanged('黎黄陂路');
+ui['map-film'].onclick();
+assert.equal(ui.film.currentTime,3.1);
+assert.equal(ui['film-panel'].hidden,false);
+ui.delay.onclick();
+assert.equal(ui['map-film'].hidden,true);
+assert.equal(ui.film.currentTime,3.1);
+console.log('PASS: route-state, chapter timing, media independence, real example reset and bidirectional map linkage in simulated UI');

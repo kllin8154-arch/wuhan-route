@@ -4,7 +4,7 @@ window.WuhanFlight = (() => {
     '黎黄陂路':[89,-45],'兰陵路':[11,-18],'江汉关大楼':[-184,-76],'汉口江滩':[185,-105],'吉庆街':[-57,77]};
   const mix = (a,b,t)=>a+(b-a)*t, ease = t=>t*t*(3-2*t);
   const duration = 12;
-  function mount(host){
+  function mount(host, options={}){
     host.innerHTML='<style>'+
     '.wf{background:#142935;color:#fff5df;overflow:hidden;border-radius:16px;line-height:1.4;font:14px system-ui,sans-serif;isolation:isolate;min-width:0}.wf-frame{position:relative;height:clamp(330px,42vw,505px)}.wf canvas{width:100%;height:100%;display:block;cursor:pointer}.wf-bar,.wf-play,.wf-list{display:flex;align-items:center;gap:6px}.wf-bar{position:absolute;top:14px;left:14px;background:#102938dc;border-radius:28px;padding:3px;gap:1px}.wf button{background:none;border:0;color:inherit;font:600 13px system-ui;padding:0 13px;min-height:40px;border-radius:24px;white-space:nowrap;cursor:pointer}.wf button[aria-pressed=true],.wf .wf-go{background:#fff3da;color:#152c36}.wf .wf-go{min-width:58px}.wf-list{flex-wrap:wrap;padding:7px 10px 0}.wf-list button{padding:0 7px;font-size:12px}.wf-list button[aria-pressed=true]{background:#324855;color:#ffd69a}.wf-play{padding:9px 13px;gap:10px}.wf input{flex:1;min-width:34px;margin:0;padding:0;border:0;accent-color:#fb9267;height:38px}.wf time{font:12px monospace;color:#eee3cc}.wf .wf-save{border:1px solid #98a5a7;padding:0 10px}.wf button:disabled{opacity:.52;cursor:default}.wf-note{padding:0 15px 13px;font:12px/1.6 system-ui;color:#c3cecd}.wf :focus-visible{outline:2px solid #ff9c73;outline-offset:-2px}</style>'+
     '<div class="wf"><div class="wf-frame"><canvas role="img" aria-label="汉口虚拟航拍，点选站点或用下方按钮切换"></canvas><div class="wf-bar"><button type="button" aria-pressed="true">航拍</button><button type="button" aria-pressed="false">俯瞰</button></div></div><div class="wf-list"></div><div class="wf-play"><button class="wf-go" type="button">播放</button><input aria-label="短片进度" type="range" min="0" max="1200" value="0"><time>00:00</time><button class="wf-save" type="button">导出视频</button></div><div class="wf-note" role="status"></div></div>';
@@ -150,7 +150,7 @@ window.WuhanFlight = (() => {
     canvas.onclick=e=>{
       const {left,top}=canvas.getBoundingClientRect(),x=e.clientX-left,y=e.clientY-top;
       const i=pins.findIndex(([u,v,l,m,b])=>Math.hypot(x-u,y-v)<20||(x>=l&&x<=l+b&&y>=m&&y<=m+26));
-      if(i>=0)jump(i/Math.max(1,names.length-1));
+      if(i>=0)selectStop(i);
     };
     function lock(value){[air,map,play,seek,...list.children].forEach(b=>b.disabled=value);save.textContent=value?'取消':'导出视频'}
     function cancel(){if(!recording)return;const r=recording;recording=null;playing=false;if(r.state!=='inactive')r.stop();lock(false);note.textContent=info;resize()}
@@ -176,15 +176,20 @@ window.WuhanFlight = (() => {
         note.textContent='正在本机录制当前视角，请保持页面在前台';
       }catch(e){stream?.getTracks().forEach(s=>s.stop());cancel();note.textContent='此浏览器无法录制，可继续预览'}
     };
+    function selectStop(i){
+      if(i<0||i>=names.length)return false;
+      jump(i/Math.max(1,names.length-1));
+      options.onFocus?.(names[i]);return true;
+    }
     const observer=new ResizeObserver(resize);observer.observe(canvas);resize();
     return {setRoute(values){
       if(names.length&&JSON.stringify(values)===JSON.stringify(names))return;
       cancel();playing=false;t=0;names=values.filter(Boolean);route=names.map((s,i)=>stops[s]||[-180+i*180,0]);
       list.replaceChildren();note.textContent=info;
-      names.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.textContent='0'+(i+1)+' '+s;b.onclick=()=>jump(i/Math.max(1,names.length-1));list.append(b)});
+      names.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.textContent='0'+(i+1)+' '+s;b.onclick=()=>selectStop(i);list.append(b)});
       el('.wf').hidden=!names.length;if(names.length)resize();
       paint();
-    },destroy(){cancel();observer.disconnect();cancelAnimationFrame(raf);host.replaceChildren()}};
+    },focusStop(name){return selectStop(names.indexOf(name));},destroy(){cancel();observer.disconnect();cancelAnimationFrame(raf);host.replaceChildren()}};
   }
   return {mount};
 })();
