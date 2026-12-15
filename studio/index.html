@@ -20,6 +20,7 @@ form{border-top:1px solid var(--line);border-bottom:1px solid var(--line);paddin
 @media(max-width:820px){.top h1{font-size:clamp(36px,9.2vw,56px)}.result-grid{grid-template-columns:1fr;gap:19px}#film-panel{grid-template-columns:minmax(0,1fr);gap:8px}.film-stage{max-width:min(100%,34svh)}.film-caption{padding-top:8px}.atlas-head{margin-bottom:7px}.itinerary form{margin-bottom:15px}.itinerary .cap{margin-bottom:7px}.film-mark{left:7px;top:7px;font-size:10px}}
 .chapters{display:grid;gap:3px;margin:12px 0}.chapters button{text-align:left;border:0;border-left:2px solid transparent;background:transparent;min-height:41px;padding:6px 9px;font-size:13px;line-height:1.3}.chapters button span{font:11px monospace;margin-right:6px;color:var(--muted)}.chapters button[aria-pressed=true]{background:#ece1d0;border-left-color:var(--red);font-weight:700;color:var(--red)}.scene-link{padding:6px 0;min-height:40px;border:0;background:transparent;color:var(--red);text-decoration:underline;text-underline-offset:4px;font-weight:660}.film-caption .film-hint,.map-context{font-size:12px;color:var(--muted);line-height:1.4}.map-context{margin-top:9px}.map-return{font-size:13px}
 @media(max-width:820px){.chapters{grid-template-columns:1.2fr 1fr 1fr;gap:4px;margin:9px 0 3px}.chapters button{min-height:48px;padding:6px;font-size:12px}.chapters button span{display:block;margin:0 0 3px}}
+.map-shell{border:1px solid var(--line);background:#f2ede1}.map-top,.map-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding:7px 10px;color:#4e4639;font-size:12px}.map-top{background:#e8dfcd}.map-top>span{font-weight:750}.map-controls,.map-pins{display:flex;gap:5px}.map-controls button,.map-pins button{min-height:36px;padding:3px 8px;background:#fff9ec;border:1px solid #bfb19a}.map-controls button{min-width:38px}.map-shell canvas{display:block;width:100%;height:clamp(315px,42vw,520px);touch-action:none;cursor:grab}.map-shell canvas:active{cursor:grabbing}.map-pins{flex-wrap:wrap;padding:4px 10px}.map-pins button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:white}.map-place-note{padding:0 10px;color:var(--muted);font-size:12px}.map-place-note:empty{display:none}.map-foot{border-top:1px solid var(--line);font-size:11px}.map-scale{border-bottom:2px solid #473f34;min-width:22px;text-align:center;white-space:nowrap}
 </style></head>
 <body><header><span class="brand">江城留白</span><span class="edition">武汉 · 汉口步行小记</span></header>
 <main>
@@ -49,12 +50,13 @@ form{border-top:1px solid var(--line);border-bottom:1px solid var(--line);paddin
 <button id="map-film" type="button" class="scene-link map-return" hidden>看对应短片章节 →</button>
 </div>
 </div>
-<div class="itinerary"><form id="form"><label>到哪儿<select id="to"></select></label><label>最晚几点到<input id="deadline" type="time" value="11:45" required></label><label>从哪出发<select id="from"></select></label><label>几点出发<input id="start" type="time" value="10:30" required></label><button class="primary" type="submit">安排这一程&nbsp; →</button><p class="formnote">武汉当地同一天 · 默认留 15 分钟缓冲 · 用时为演示估算</p></form>
+<div class="itinerary"><form id="form"><label>到哪儿<select id="to"></select></label><label>最晚几点到<input id="deadline" type="time" value="11:45" required></label><label>从哪出发<select id="from"></select></label><label>几点出发<input id="start" type="time" value="10:30" required></label><button class="primary" type="submit">安排这一程&nbsp; →</button><p class="formnote">武汉当地同一天 · 默认留 15 分钟缓冲 · 步行按约 4.3 公里/小时估算</p></form>
 <p class="cap section-cap">02 / 我在武汉的一站</p><div id="view" aria-live="polite"></div>
 <div id="tools" class="tools" hidden><button id="skip">跳过这一站</button><button id="delay">试试晚 15 分钟</button><button id="undo">撤销刚才的调整</button></div>
-<p class="caution">未接入导航或营业数据。出门前请核对步行耗时、开放情况和场地入口。</p></div></div></section>
-<details><summary>关于这一站和武汉</summary><p>停留点只推荐一个，优先考虑不必进馆的汉口街区；若停留后不足 15 分钟缓冲，就不加这一站。场景中的河岸与地标都是示意，不用于定位。写实短片为 AI 生成，不是无人机实拍。可参阅<a href="https://www.wuhan.gov.cn/ztzl/25zt/zjwhxq/202505/t20250521_2584437.shtml" rel="noopener noreferrer">武汉市政府的江岸区街区介绍</a>。</p><p>独立演示 · 相关公开资料：<a href="https://www.dlife.love/community/" rel="noopener noreferrer">数命 SPU 社区</a> / <a href="https://www.dlife.love/saig/" rel="noopener noreferrer">SAIG 赛事</a>。与主办方无隶属关系。</p></details>
+<p class="caution">采用离线街道路网，不含实时路况、天气、开放时间和准确入口。行前请核对。</p></div></div></section>
+<details><summary>关于这一站和武汉</summary><p>停留点只推荐一个，优先考虑不必进馆的汉口街区；若停留后不足 15 分钟缓冲，就不加这一站。地图使用开源街道和地理数据；参考站点不是精确入口。写实短片为 AI 生成，不是无人机实拍。可参阅<a href="https://www.wuhan.gov.cn/ztzl/25zt/zjwhxq/202505/t20250521_2584437.shtml" rel="noopener noreferrer">武汉市政府的江岸区街区介绍</a>。</p><p>独立演示 · 相关公开资料：<a href="https://www.dlife.love/community/" rel="noopener noreferrer">数命 SPU 社区</a> / <a href="https://www.dlife.love/saig/" rel="noopener noreferrer">SAIG 赛事</a>。与主办方无隶属关系。</p></details>
 </main><footer>江城留白 / 汉口小范围离线演示 · 不读取定位，不保存输入</footer>
+<script src="data/hankou.js"></script>
 <script id="engine">
 const places=[
  ['江汉路站'],['大智路站'],['平和打包厂'],['黎黄陂路',22,'老街散步','不用进馆，也能看见汉口的老街尺度。把时间留给一段慢走，走到路口就折返。'],
@@ -63,25 +65,48 @@ const places=[
  ['汉口江滩',25,'吹一会儿江风','这一站不含乘船。从江边看对岸，天色或天气不合适就直去赴约。'],
  ['吉庆街',18,'一口汉味','短停看一圈街边小吃。不把必须排队的店写进承诺。']
 ];
-// 人工演示矩阵，未测量或从地图提取。单位：分钟。
-const legs=[[0],[21,0],[26,12,0],[19,16,13,0],[16,15,15,6,0],[12,31,35,21,18,0],[27,24,19,10,14,21,0],[14,11,19,14,12,25,24,0]];
-const leg=(a,b)=>legs[Math.max(a,b)]?.[Math.min(a,b)];
+const geodata=typeof window!=='undefined'?window.HankouGeodata:null;
+const walkSpeed=72; // m/min = 4.32 km/h
+const hav=(a,b)=>{
+ const d=Math.PI/180,p=a[1]*d,q=b[1]*d,l=(b[0]-a[0])*d;
+ return 12742000*Math.asin(Math.min(1,Math.sqrt(Math.sin((q-p)/2)**2+Math.cos(p)*Math.cos(q)*Math.sin(l/2)**2)));
+};
+const geoName=i=>places[i]?.[0];
+const enabled=i=>Boolean(geodata?.stops?.[geoName(i)]);
+const geometryCache=new Map();
+function pathFor(a,b){
+ if(!enabled(a)||!enabled(b))return null;
+ if(a===b)return {coordinates:[],meters:0,minutes:0};
+ const nameA=geoName(a),nameB=geoName(b),key=nameA+'|'+nameB,opposite=nameB+'|'+nameA;
+ if(geometryCache.has(key))return geometryCache.get(key);
+ const direct=geodata.routes?.[key],data=direct||geodata.routes?.[opposite];
+ if(!data?.coordinates||data.coordinates.length<2)return null;
+ const coords=direct?data.coordinates:data.coordinates.slice().reverse();
+ const meters=coords.slice(1).reduce((n,cur,i)=>n+hav(coords[i],cur),0);
+ if(!meters||!Number.isFinite(meters))return null;
+ const result={coordinates:coords,meters,minutes:Math.ceil(meters/walkSpeed)};
+ geometryCache.set(key,result);return result;
+}
 const reserve=15;
 function route({to,from,start,deadline,skip=[],delay=0}){
- if(!places[to]||!places[from]||![start,deadline,delay].every(Number.isInteger)||start<0||deadline<=start||deadline>=1440||delay<0)return {state:'invalid'};
- const depart=start+delay, direct=leg(from,to);
- if(!Number.isFinite(direct))return {state:'unknown'};
+ if(!places[to]||!places[from])return {state:'unknown'};
+ if(![start,deadline,delay].every(Number.isInteger)||start<0||deadline<=start||deadline>=1440||delay<0)return {state:'invalid'};
+ const depart=start+delay, directPath=pathFor(from,to);
+ if(!directPath)return {state:'unknown',from,to};
+ const direct=directPath.minutes;
  let selected=null, selectedScore=-Infinity;
  for(let i=3;i<places.length;i++){
    if(i===to||i===from||skip.includes(i))continue;
-   const a=leg(from,i),b=leg(i,to),stay=places[i][1],arrival=depart+a+stay+b;
-   if(!Number.isFinite(arrival)||arrival+reserve>deadline)continue;
+   const pathA=pathFor(from,i),pathB=pathFor(i,to);
+   if(!pathA||!pathB)continue;
+   const a=pathA.minutes,b=pathB.minutes,stay=places[i][1],arrival=depart+a+stay+b;
+   if(arrival+reserve>deadline)continue;
    const score=(places.length-i)*8-(a+b-direct);
-   if(score>selectedScore){selected={id:i,a,b,stay,at:depart+a,leave:depart+a+stay,latest:deadline-b-reserve};selectedScore=score}
+   if(score>selectedScore){selected={id:i,a,b,pathA,pathB,stay,at:depart+a,leave:depart+a+stay,latest:deadline-b-reserve};selectedScore=score}
  }
  const arrival=selected?selected.leave+selected.b:depart+direct;
- const slack=deadline-arrival;
- return {state:slack<0?'late':slack<reserve?'tight':selected?'stop':'direct',selected,arrival,slack,direct,depart,deadline,latest:deadline-direct-reserve,to,from};
+ const slack=deadline-arrival, paths=selected?[selected.pathA,selected.pathB]:[directPath];
+ return {state:slack<0?'late':slack<reserve?'tight':selected?'stop':'direct',selected,arrival,slack,direct,depart,deadline,latest:deadline-direct-reserve,to,from,paths,meters:paths.reduce((m,x)=>m+x.meters,0)};
 }
 function minutes(s){if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(s))return NaN;const [h,m]=s.split(':').map(Number);return h*60+m}
 function time(t){
@@ -90,13 +115,13 @@ function time(t){
 }
 
 </script>
-<script src="wing.js"></script>
+<script src="real-map.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const place=i=>places[i][0];
-for(const id of ['from','to'])places.forEach(([name],i)=>$(id).add(new Option(name,i,i===(id==='from'?0:2),i===(id==='from'?0:2))));
+for(const id of ['from','to'])places.forEach(([name],i)=>{if(enabled(i))$(id).add(new Option(name+(geodata.stops[name].approximate?' · 参考点':''),i,i===(id==='from'?0:2),i===(id==='from'?0:2)));});
 let base, current, history=[];
-let flight, latestPlaces=[];
+let flight, latestPlaces=[], latestPaths=[];
 const CHAPTERS=[
  {time:0,map:'江汉路站',note:'在地图上看江汉路站出发点；不把片头当作该站实景。'},
  {time:3.1,map:'黎黄陂路',note:'在地图上看这条示例路线的中途站。'},
@@ -118,14 +143,12 @@ function showScene(view){
     const chapter=CHAPTERS.findIndex(c=>c.map===name);
     if(chapter>=0)mapChapter=chapter;
    }});
-   host.querySelector('.wf-bar button:nth-child(2)')?.click();
-   host.querySelector('canvas')?.setAttribute('aria-label','汉口俯瞰路线示意。点选地图上的站点，也可使用图下方按钮');
-   flight.setRoute(latestPlaces);
+   flight.setRoute(latestPlaces,latestPaths);
   }catch(e){console.error('地图场景未能加载',e);}
  }
 }
-function sceneRoute(names){latestPlaces=names;flight?.setRoute(names);}
-function isExample(){return !draft&&base.from===EXAMPLE.from&&base.to===EXAMPLE.to&&base.start===minutes(EXAMPLE.start)&&base.deadline===minutes(EXAMPLE.deadline)&&!base.delay&&!base.skip.length}
+function sceneRoute(names,paths=[]){latestPlaces=names;latestPaths=paths;flight?.setRoute(names,paths);}
+function isExample(){return !draft&&current?.selected?.id===3&&base.from===EXAMPLE.from&&base.to===EXAMPLE.to&&base.start===minutes(EXAMPLE.start)&&base.deadline===minutes(EXAMPLE.deadline)&&!base.delay&&!base.skip.length}
 function updateMapContext(){
  const sample=isExample();
  $('map-context').textContent=sample?'示例路线 · 江汉路站 → 黎黄陂路 → 平和打包厂':'';
@@ -159,7 +182,8 @@ $('example').onclick=()=>{
  $('from').value=String(EXAMPLE.from);$('to').value=String(EXAMPLE.to);$('start').value=EXAMPLE.start;$('deadline').value=EXAMPLE.deadline;
  const i=activeChapter;
  read();showScene('map');
- mapChapter=i;flight?.focusStop?.(CHAPTERS[i].map);
+ mapChapter=i;
+ if(!flight?.focusStop?.(CHAPTERS[i].map)&&i===1){$('scene-state').hidden=false;$('scene-state').textContent='当前路网或时间未能安排黎黄陂路停留；短片仍为固定示例。';}
  $('show-map').focus();
 };
 $('map-film').onclick=()=>{if(!isExample())return;showScene('film');seekChapter(mapChapter);$('chapter-'+mapChapter).focus();};
@@ -169,20 +193,21 @@ $('show-map').onclick=()=>showScene('map');
 film.onerror=()=>{$('film-error').hidden=false;};
 const build=()=>route(base);
 const describe=r=>r.selected?place(r.selected.id):'直达';
+const lengthText=m=>m>=1000?(m/1000).toFixed(2)+' 公里':Math.round(m)+' 米';
 function draw(note=''){
  const r=current,s=r.selected;
  updateMapContext();
  if(!Number.isFinite(r.arrival)){
-  sceneRoute([]); $('scene-state').hidden=false; $('scene-state').textContent='补齐出发安排后才能更新地图路线。';
-  $('view').innerHTML='<p class="change">'+(r.state==='unknown'?'该路线没有步行估算，请用地图核对。':'请填写两个有效时刻，最晚到达时间须晚于出发。本版不排跨日行程。')+'</p>';
+  sceneRoute([]); $('scene-state').hidden=false; $('scene-state').textContent=r.state==='unknown'?'离线数据没有可用的连续步行路线。地图不会用直线代替。':'补齐出发安排后才能更新地图路线。';
+  $('view').innerHTML='<p class="change">'+(r.state==='unknown'?'当前两个点之间没有可核实的步行路线，不能估算时间。请换一组地点或在正式导航中核对。':'请填写两个有效时刻，最晚到达时间须晚于出发。本版不排跨日行程。')+'</p>';
   $('tools').hidden=true;$('tools').style.display='none';return;
  }
- sceneRoute([place(r.from),...(s?[place(s.id)]:[]),place(r.to)]); $('scene-state').hidden=true;
+ sceneRoute([place(r.from),...(s?[place(s.id)]:[]),place(r.to)],r.paths); $('scene-state').hidden=true;
  $('tools').hidden=false;$('tools').style.display='flex';
  $('skip').hidden=!s;$('undo').hidden=!history.length;$('delay').disabled=r.depart+15>=1440;
  const heading=s?('留一站：'+place(s.id)):r.state==='late'?'按这组时间，来不及。':'不绕路，直接赴约。';
  const advice=s?places[s.id][3]:r.state==='late'?'跳过所有停留。先核实更快的交通方式，或联系对方调整到达时间。':r.state==='tight'?'直走预计能赶上，但不足 15 分钟缓冲。行前先核实实际耗时。':'这段时间留给走路和找入口，不另加停留。';
- const status=r.slack<0?'预计晚 '+(-r.slack)+' 分钟':'预计提前 '+r.slack+' 分钟';
+ const status=(r.slack<0?'预计晚 '+(-r.slack)+' 分钟':'预计提前 '+r.slack+' 分钟')+' · 步行约 '+lengthText(r.meters);
  const row=(t,name,desc,key=false)=>'<li><time class="clock'+(key?' key':'')+'">'+time(t)+'</time><div><b>'+name+'</b><p>'+desc+'</p></div></li>';
  const timeline=row(r.depart,place(r.from)+' · 出发',r.direct===0?'起点与终点相同':(s?'第一段约 '+s.a+' 分钟':'全程约 '+r.direct+' 分钟'))+
  (s?row(s.at,place(s.id)+' · '+places[s.id][2],'停约 '+s.stay+' 分钟，'+time(s.leave)+' 按计划离开'):'')+
@@ -193,7 +218,7 @@ function draw(note=''){
 }
 function read(){
  draft=false;mapChapter=0;
- base={from:+$('from').value,to:+$('to').value,start:minutes($('start').value),deadline:minutes($('deadline').value),delay:0,skip:[]};
+ base={from:$('from').value===''?-1:+$('from').value,to:$('to').value===''?-1:+$('to').value,start:minutes($('start').value),deadline:minutes($('deadline').value),delay:0,skip:[]};
  history=[];current=build();draw();
 }
 function adjust(kind){

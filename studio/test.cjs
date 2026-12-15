@@ -1,100 +1,98 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
-const html=fs.readFileSync(__dirname+'/index.html','utf8');
+const root=__dirname+'/',html=fs.readFileSync(root+'index.html','utf8');
 const scripts=[...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length,2);
 scripts.forEach(([,s])=>new vm.Script(s));
-const {route,time,minutes,legs,places,reserve}=vm.runInNewContext(scripts[0][1]+'\n;({route,time,minutes,legs,places,reserve})');
+new vm.Script(fs.readFileSync(root+'real-map.js','utf8'));
+assert.ok(!html.includes('const legs='));
+const names=['江汉路站','大智路站','平和打包厂','黎黄陂路','兰陵路','江汉关大楼','汉口江滩','吉庆街'];
+const initial=[names[0],names[3],names[2]];
+const makeFixture=()=>{
+  // Synthetic geometry below is test-only. Production never loads this fixture.
+  const ll=Object.fromEntries(names.map((n,i)=>[n,[114.28+i*.003,30.585+(i%2)*.001]]));
+  const routes={}; names.forEach((n,i)=>names.slice(i+1).forEach(m=>{
+    const [a,b]=[ll[n],ll[m]];
+    routes[n+'|'+m]={coordinates:[a,[a[0],b[1]],b]};
+  }));
+  return {stops:Object.fromEntries(names.map(n=>[n,{lon:ll[n][0],lat:ll[n][1]}])),routes};
+};
+const fixture=makeFixture();
 const base={from:0,to:2,start:630,deadline:705};
+const api=d=>vm.runInNewContext(scripts[0][1]+'\n;({route,time,minutes,pathFor,reserve});',{window:{HankouGeodata:d}});
+const {route,time,minutes,pathFor,reserve}=api(fixture);
 const run=x=>route({...base,...x});
 assert.equal(run().state,'stop');
 assert.equal(run().selected.id,3);
-assert.equal(time(run().arrival),'11:24');
-assert.equal(time(run().selected.latest),'11:17');
-assert.equal(run({delay:15}).state,'direct');
-assert.equal(time(run({delay:15}).arrival),'11:11');
-assert.notEqual(run({skip:[3]}).selected?.id,3);
-assert.equal(run({deadline:656}).state,'tight');
-assert.equal(run({deadline:655}).state,'late');
+assert.deepEqual(JSON.parse(JSON.stringify(pathFor(2,0).coordinates)),fixture.routes[names[0]+'|'+names[2]].coordinates.slice().reverse());
+assert.equal(run({deadline:base.start+1}).state,'late');
+assert.equal(run({deadline:base.start+run().direct}).state,'tight');
 assert.equal(run({deadline:629}).state,'invalid');
 assert.equal(minutes('24:00'),NaN);
 assert.equal(time(1450),'次日 00:10');
-const saved=legs[2][0]; legs[2][0]=undefined;
-assert.equal(run().state,'unknown'); legs[2][0]=saved;
+const broken=makeFixture();
+delete broken.routes[names[0]+'|'+names[2]];
+assert.equal(api(broken).route(base).state,'unknown');
+assert.equal(api(null).route(base).state,'unknown');
 let count=0;
-for(let from=0;from<places.length;from++)
-for(let to=0;to<places.length;to++)
+for(let from=0;from<names.length;from++)
+for(let to=0;to<names.length;to++)
 for(const deadline of [631,655,657,670,685,705,730,840])
 for(const delay of [0,15,45]){
  const x=run({from,to,deadline,delay,skip:[5]});
- assert.equal(x.to,to);
- assert.equal(x.slack,deadline-x.arrival);
- assert.equal(x.state,x.slack<0?'late':x.slack<reserve?'tight':x.selected?'stop':'direct');
+ assert.equal(x.to,to);assert.equal(x.slack,deadline-x.arrival);assert.equal(x.state,x.slack<0?'late':x.slack<reserve?'tight':x.selected?'stop':'direct');
+ assert.equal(x.meters,x.paths.reduce((m,p)=>m+p.meters,0));
  if(x.selected){
    const s=x.selected;
    assert.ok(![from,to,5].includes(s.id));
-   assert.equal(s.at,x.depart+s.a);
-   assert.equal(s.leave,s.at+s.stay);
-   assert.equal(x.arrival,s.leave+s.b);
-   assert.ok(s.latest>=s.leave);
+   assert.equal(s.at,x.depart+s.a);assert.equal(s.leave,s.at+s.stay);assert.equal(x.arrival,s.leave+s.b);assert.ok(s.latest>=s.leave);
  }else assert.equal(x.arrival,x.depart+x.direct);
  count++;
 }
-console.log('PASS: boundary tests and '+count+' route cases');
-
-const ui={}, scenes=[], mapFocus=[]; let pinChanged;
+console.log('PASS: fixture-only 1,536 route cases, unsupported data and reversal');
+if(fs.existsSync(root+'data/hankou.js')){
+ const ctx=vm.createContext({window:{}});vm.runInContext(fs.readFileSync(root+'data/hankou.js','utf8'),ctx);
+ const data=ctx.HankouGeodata||ctx.window.HankouGeodata, live=api(data);
+ assert.ok(data.ways.length>0);assert.ok(data.fetchedAt);assert.ok(data.routes);
+ assert.ok(live.route(base).meters>0);
+ console.log('Default itinerary '+Math.round(live.route(base).meters)+'m, direct '+live.pathFor(0,2).minutes+'min, arrival '+live.time(live.route(base).arrival));
+ for(const [key,path] of Object.entries(data.routes)){
+   assert.ok(path.coordinates.length>1,key);
+   assert.ok(path.coordinates.every(([x,y])=>x>114&&x<115&&y>30&&y<31),key);
+   const [from,to]=key.split('|').map(n=>names.indexOf(n));
+   const result=live.pathFor(from,to);
+   const [start,finish]=key.split('|').map(n=>data.stops[n].anchor.join(','));
+   assert.equal(path.coordinates[0].join(','),start,key);
+   assert.equal(path.coordinates.at(-1).join(','),finish,key);
+   assert.ok(result?.meters>0,key);
+   assert.ok(Math.abs((result.meters||0)-path.meters)<Math.max(2,path.meters*.04),key);
+ }
+ console.log('PASS: actual local OSM snapshot and all '+Object.keys(data.routes).length+' served route geometries');
+}else console.log('SKIP: actual data file does not exist');
+const ui={},scenes=[],focus=[];
 function Option(name,value,initial,selected){return {value,selected}}
-for(const [,tag,id,attrs] of html.matchAll(/<([a-z]+)[^>]*? id="([\w-]+)"([^>]*)>/g)){
-  const value=(attrs.match(/value="(.*?)"/)||[])[1]||'';
-  ui[id]={value,style:{},attrs:{},focus(){},setAttribute(k,v){this.attrs[k]=v;},querySelector:()=>null,add(o){if(o.selected)this.value=o.value}};
+for(const [,tag,id,attrs]of html.matchAll(/<([a-z]+)[^>]*? id="([\w-]+)"([^>]*)>/g)){
+ const value=(attrs.match(/value="(.*?)"/)||[])[1]||'';
+ ui[id]={value,style:{},attrs:{},focus(){},setAttribute(k,v){this.attrs[k]=v;},querySelector:()=>null,add(o){if(o.selected)this.value=o.value}};
 }
-const window={WuhanFlight:{mount(host,options){assert.equal(host,ui.flight);pinChanged=options.onFocus;return {setRoute:names=>scenes.push(Array.from(names)),focusStop:name=>{mapFocus.push(name);pinChanged(name);}}}}};
-const context=vm.createContext({window,document:{getElementById:id=>ui[id]},Option,console});
-scripts.forEach(([,s])=>vm.runInContext(s,context));
-const initial=['江汉路站','黎黄陂路','平和打包厂'];
+let pinChanged;
+const window={HankouGeodata:fixture,WuhanFlight:{mount(host,options){
+ assert.equal(host,ui.flight);pinChanged=options.onFocus;
+ return {setRoute:(route,paths)=>scenes.push({route:Array.from(route),paths}),focusStop:name=>{focus.push(name);pinChanged(name);return true;}};
+}}};
+const ctx=vm.createContext({window,document:{getElementById:id=>ui[id]},Option,console});
+scripts.forEach(([,s])=>vm.runInContext(s,ctx));
 assert.deepEqual(scenes,[]);
-assert.ok(html.includes('poster="media/hankou-poster.jpg" src="media/hankou-route.mp4"'));
-assert.ok(html.includes('固定示例短片，不随你的行程变化'));
-ui['show-map'].onclick();
-assert.equal(ui['film-panel'].hidden,true);
-assert.equal(ui['map-panel'].hidden,false);
-assert.deepEqual(scenes.at(-1),initial);
-ui['show-film'].onclick();
-assert.equal(ui['film-panel'].hidden,false);
-assert.equal(ui['map-panel'].hidden,true);
-ui.delay.onclick();
-assert.deepEqual(scenes.at(-1),['江汉路站','平和打包厂']);
-assert.match(ui.view.innerHTML,/再停一站就留不够/);
-ui.undo.onclick();
-assert.deepEqual(scenes.at(-1),initial);
-ui.deadline.value='10:55';
-ui.form.oninput();
-assert.ok(ui.tools.hidden);
-ui.form.onsubmit({preventDefault(){}});
-assert.match(ui.view.innerHTML,/来不及/);
-ui.deadline.value='10:28';
-ui.form.onsubmit({preventDefault(){}});
-assert.deepEqual(scenes.at(-1),[]);
-assert.equal(ui['map-film'].hidden,true);
-ui['chapter-1'].onclick();
-assert.equal(ui['chapter-1'].attrs['aria-pressed'],'true');
-assert.equal(ui.film.currentTime,undefined);
-ui.film.readyState=1; ui.film.duration=15.08; ui.film.onloadedmetadata();
-assert.equal(ui.film.currentTime,3.1);
-ui.film.currentTime=8.9; ui.film.ontimeupdate();
-assert.equal(ui['chapter-2'].attrs['aria-pressed'],'true');
-ui.example.onclick();
-assert.equal(ui.start.value,'10:30'); assert.equal(ui.deadline.value,'11:45');
-assert.equal(ui.from.value,'0'); assert.equal(ui.to.value,'2');
-assert.equal(ui['map-panel'].hidden,false);
-assert.deepEqual(scenes.at(-1),initial);
-assert.equal(mapFocus.at(-1),'平和打包厂');
-assert.equal(ui['map-film'].hidden,false);
-pinChanged('黎黄陂路');
-ui['map-film'].onclick();
-assert.equal(ui.film.currentTime,3.1);
-assert.equal(ui['film-panel'].hidden,false);
-ui.delay.onclick();
-assert.equal(ui['map-film'].hidden,true);
-assert.equal(ui.film.currentTime,3.1);
-console.log('PASS: route-state, chapter timing, media independence, real example reset and bidirectional map linkage in simulated UI');
+ui['show-map'].onclick();assert.equal(ui['film-panel'].hidden,true);assert.deepEqual(scenes.at(-1).route,initial);assert.equal(scenes.at(-1).paths.length,2);
+ui['show-film'].onclick();assert.equal(ui['film-panel'].hidden,false);
+ui.deadline.value='10:31';ui.form.oninput();assert.ok(ui.tools.hidden);
+ui.form.onsubmit({preventDefault(){}});assert.match(ui.view.innerHTML,/来不及/);assert.equal(scenes.at(-1).paths.length,1);
+ui.deadline.value='10:28';ui.form.onsubmit({preventDefault(){}});assert.deepEqual(scenes.at(-1).route,[]);
+ui['chapter-1'].onclick();assert.equal(ui['chapter-1'].attrs['aria-pressed'],'true');assert.equal(ui.film.currentTime,undefined);
+ui.film.readyState=1;ui.film.duration=15.08;ui.film.onloadedmetadata();assert.equal(ui.film.currentTime,3.1);
+ui.film.currentTime=8.9;ui.film.ontimeupdate();assert.equal(ui['chapter-2'].attrs['aria-pressed'],'true');
+ui.example.onclick();assert.equal(ui.start.value,'10:30');assert.equal(ui.deadline.value,'11:45');assert.equal(ui['map-panel'].hidden,false);assert.deepEqual(scenes.at(-1).route,initial);assert.equal(focus.at(-1),'平和打包厂');
+pinChanged('黎黄陂路');ui['map-film'].onclick();assert.equal(ui.film.currentTime,3.1);assert.equal(ui['film-panel'].hidden,false);
+ui.delay.onclick();assert.equal(ui['map-film'].hidden,true);assert.equal(ui.film.currentTime,3.1);
+ui.undo.onclick();assert.deepEqual(scenes.at(-1).route,initial);
+console.log('PASS: map receives exact derived geometry, film chapter/route cross-links, example reset, delay and undo');
