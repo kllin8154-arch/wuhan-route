@@ -69,25 +69,34 @@ if(fs.existsSync(root+'data/hankou.js')){
  }
  console.log('PASS: actual local OSM snapshot and all '+Object.keys(data.routes).length+' served route geometries');
 }else console.log('SKIP: actual data file does not exist');
-const ui={},scenes=[],focus=[];
+const ui={},scenes=[],focus=[],segmentCalls=[];
 function Option(name,value,initial,selected){return {value,selected}}
 for(const [,tag,id,attrs]of html.matchAll(/<([a-z]+)[^>]*? id="([\w-]+)"([^>]*)>/g)){
  const value=(attrs.match(/value="(.*?)"/)||[])[1]||'';
  ui[id]={value,style:{},attrs:{},focus(){},setAttribute(k,v){this.attrs[k]=v;},querySelector:()=>null,add(o){if(o.selected)this.value=o.value}};
 }
-let pinChanged;
+let pinChanged,onOverview;
 const window={HankouGeodata:fixture,WuhanFlight:{mount(host,options){
- assert.equal(host,ui.flight);pinChanged=options.onFocus;
- return {setRoute:(route,paths)=>scenes.push({route:Array.from(route),paths}),focusStop:name=>{focus.push(name);pinChanged(name);return true;}};
+ assert.equal(host,ui.flight);pinChanged=options.onFocus;onOverview=options.onOverview;
+ return {setRoute:(route,paths)=>scenes.push({route:Array.from(route),paths}),focusStop:name=>{focus.push(name);pinChanged(name);return true;},selectSegment:i=>{segmentCalls.push(i);return true;}};
 }}};
 const ctx=vm.createContext({window,document:{getElementById:id=>ui[id]},Option,console});
 scripts.forEach(([,s])=>vm.runInContext(s,ctx));
-assert.deepEqual(scenes,[]);
+assert.deepEqual(scenes.at(-1).route,initial);
+assert.match(ui['departure-data'].innerHTML,/预计到达/);
+assert.match(ui['map-legs'].innerHTML,/第 2 段/);
+const clickSegment=(index,fromTimeline=false)=>{
+  ui[fromTimeline?'view':'map-legs'].onclick({target:{closest:()=>({dataset:{segment:String(index)}})}});
+};
+clickSegment(1,true);assert.equal(segmentCalls.at(-1),1);
+onOverview();assert.equal(segmentCalls.at(-1),1); // Native map has already returned to overview.
+clickSegment(-1);assert.equal(segmentCalls.at(-1),-1);
 ui['show-map'].onclick();assert.equal(ui['film-panel'].hidden,true);assert.deepEqual(scenes.at(-1).route,initial);assert.equal(scenes.at(-1).paths.length,2);
 ui['show-film'].onclick();assert.equal(ui['film-panel'].hidden,false);
-ui.deadline.value='10:31';ui.form.oninput();assert.ok(ui.tools.hidden);
-ui.form.onsubmit({preventDefault(){}});assert.match(ui.view.innerHTML,/来不及/);assert.equal(scenes.at(-1).paths.length,1);
-ui.deadline.value='10:28';ui.form.onsubmit({preventDefault(){}});assert.deepEqual(scenes.at(-1).route,[]);
+ui.deadline.value='10:31';ui.form.oninput();assert.ok(ui.tools.hidden);assert.match(ui['departure-data'].innerHTML,/未应用/);
+clickSegment(1);assert.equal(segmentCalls.at(-1),-1);
+ui.form.onsubmit({preventDefault(){}});assert.match(ui.view.innerHTML,/来不及/);assert.equal(scenes.at(-1).paths.length,1);assert.doesNotMatch(ui['map-legs'].innerHTML,/第 2 段/);
+ui.deadline.value='10:28';ui.form.onsubmit({preventDefault(){}});assert.deepEqual(scenes.at(-1).route,[]);assert.match(ui['departure-data'].innerHTML,/先检查/);assert.equal(ui['map-legs'].innerHTML,'');
 ui['chapter-1'].onclick();assert.equal(ui['chapter-1'].attrs['aria-pressed'],'true');assert.equal(ui.film.currentTime,undefined);
 ui.film.readyState=1;ui.film.duration=15.08;ui.film.onloadedmetadata();assert.equal(ui.film.currentTime,3.1);
 ui.film.currentTime=8.9;ui.film.ontimeupdate();assert.equal(ui['chapter-2'].attrs['aria-pressed'],'true');
@@ -95,4 +104,4 @@ ui.example.onclick();assert.equal(ui.start.value,'10:30');assert.equal(ui.deadli
 pinChanged('黎黄陂路');ui['map-film'].onclick();assert.equal(ui.film.currentTime,3.1);assert.equal(ui['film-panel'].hidden,false);
 ui.delay.onclick();assert.equal(ui['map-film'].hidden,true);assert.equal(ui.film.currentTime,3.1);
 ui.undo.onclick();assert.deepEqual(scenes.at(-1).route,initial);
-console.log('PASS: map receives exact derived geometry, film chapter/route cross-links, example reset, delay and undo');
+console.log('PASS: map-first departure card, synchronized segment controls, invalid/draft handling, fixed film and reroute/undo');

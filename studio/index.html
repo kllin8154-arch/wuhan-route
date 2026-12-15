@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="赴约前想多看一眼武汉。观看 AI 写实重现的汉口路线短片，并在俯瞰地图安排自己的赴约路线。">
+<meta name="description" content="在真实汉口步行路网上安排赴约路线。查看每段距离、到达时刻和余量，也可选看 AI 重现的江岸短片。">
 <title>赴约前，留一站｜江城留白</title>
 <style>
 :root{--paper:#f6f0e5;--ink:#24251f;--muted:#594e44;--line:#d7c9b5;--red:#902e24;--hero:#221f1b;--serif:"Noto Serif SC","Songti SC",STSong,SimSun,serif}
@@ -21,18 +21,24 @@ form{border-top:1px solid var(--line);border-bottom:1px solid var(--line);paddin
 .chapters{display:grid;gap:3px;margin:12px 0}.chapters button{text-align:left;border:0;border-left:2px solid transparent;background:transparent;min-height:41px;padding:6px 9px;font-size:13px;line-height:1.3}.chapters button span{font:11px monospace;margin-right:6px;color:var(--muted)}.chapters button[aria-pressed=true]{background:#ece1d0;border-left-color:var(--red);font-weight:700;color:var(--red)}.scene-link{padding:6px 0;min-height:40px;border:0;background:transparent;color:var(--red);text-decoration:underline;text-underline-offset:4px;font-weight:660}.film-caption .film-hint,.map-context{font-size:12px;color:var(--muted);line-height:1.4}.map-context{margin-top:9px}.map-return{font-size:13px}
 @media(max-width:820px){.chapters{grid-template-columns:1.2fr 1fr 1fr;gap:4px;margin:9px 0 3px}.chapters button{min-height:48px;padding:6px;font-size:12px}.chapters button span{display:block;margin:0 0 3px}}
 .map-shell{border:1px solid var(--line);background:#f2ede1}.map-top,.map-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding:7px 10px;color:#4e4639;font-size:12px}.map-top{background:#e8dfcd}.map-top>span{font-weight:750}.map-controls,.map-pins{display:flex;gap:5px}.map-controls button,.map-pins button{min-height:36px;padding:3px 8px;background:#fff9ec;border:1px solid #bfb19a}.map-controls button{min-width:38px}.map-shell canvas{display:block;width:100%;height:clamp(315px,42vw,520px);touch-action:none;cursor:grab}.map-shell canvas:active{cursor:grabbing}.map-pins{flex-wrap:wrap;padding:4px 10px}.map-pins button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:white}.map-place-note{padding:0 10px;color:var(--muted);font-size:12px}.map-place-note:empty{display:none}.map-foot{border-top:1px solid var(--line);font-size:11px}.map-scale{border-bottom:2px solid #473f34;min-width:22px;text-align:center;white-space:nowrap}
+/* Trip first; film is optional, never in place of the current estimate. */
+.departure{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 18px;padding:11px 14px;background:#ede3d1;border:1px solid #ded0ba;border-left:3px solid var(--red)}.departure-title{display:flex;gap:10px;align-items:baseline}.departure-title span,.departure-note{font-size:13px;color:#5e4c3f}.departure-title strong{font:700 28px/1.05 ui-monospace,monospace;color:var(--red);letter-spacing:-.04em}.departure-unavailable{font-weight:700}.departure a{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 6px;font-size:13px;font-weight:700;text-underline-offset:3px}.map-controls button,.map-pins button,.scene-switch button{min-height:44px}.segment-bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;margin:6px 0 0}.segment-bar:empty,.map-leg-note:empty{display:none}.map-leg-note{font-size:12px;color:var(--muted);margin:5px 0 0}.segment-title{font-size:12px;color:var(--muted);margin-right:1px}.segment-bar button{min-height:44px;border:1px solid var(--line);background:#fbf6ed;padding:4px 9px;font-size:12px}.segment-bar [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}.timeline-segment{background:transparent;border:0;font-size:13px;color:var(--red);text-decoration:underline;text-underline-offset:3px;padding:0;min-height:44px}.timeline-segment[aria-pressed=true]{font-weight:700}.is-draft .timeline-segment{display:none}.show-status{font-size:13px}
+@media(max-width:820px){.top{padding-bottom:13px}.departure{margin-bottom:11px;padding:9px 10px}.departure-title strong{font-size:25px}.departure-note{font-size:12px}.scene-switch button{font-size:12px;padding-inline:7px}.atlas-head{gap:5px}.atlas-head .cap{letter-spacing:.07em}.map-shell canvas{height:clamp(270px,55svh,375px)}}
 </style></head>
 <body><header><span class="brand">江城留白</span><span class="edition">武汉 · 汉口步行小记</span></header>
 <main>
-<div class="top"><div><p class="kicker cap">汉口手记 · 第一站</p><h1>赴约前，<span>留一站。</span></h1><p class="intro">我站在武汉，赴约前还想多看一眼。沿江走一段，留一站，也留出到场的时间。</p></div>
+<div class="top"><div><p class="kicker cap">汉口手记 · 第一站</p><h1>赴约前，<span>留一站。</span></h1><p class="intro">赴约时间不变，沿江多看一眼。</p></div>
 </div>
-
+<section class="departure" aria-label="当前行程概览">
+<div id="departure-data" aria-live="polite"><p>正在读取离线路网。</p></div>
+<a id="edit-trip" href="#form">改出发安排 <span aria-hidden="true">↘</span></a>
+</section>
 <section id="result" tabindex="-1" aria-label="地图与行程建议">
 <div class="result-grid">
 <div class="atlas" aria-label="写实短片与路线地图">
-<div class="atlas-head"><p class="cap">01 / 江岸掠影</p><div class="scene-switch" role="group" aria-label="显示方式"><button id="show-film" aria-controls="film-panel" aria-pressed="true" type="button">看短片</button><button id="show-map" aria-controls="map-panel" aria-pressed="false" type="button">看路线地图</button></div></div>
-<div id="film-panel" role="region" aria-label="汉口示例短片">
-<div class="film-stage"><video id="film" controls playsinline preload="metadata" poster="media/hankou-poster.jpg" src="media/hankou-route.mp4" aria-label="汉口江岸示例短片，AI 写实重现，非实拍" aria-describedby="film-caption"></video><span class="film-mark">AI 写实重现 · 非实拍</span></div>
+<div class="atlas-head"><p class="cap">01 / 实际步行路线</p><div class="scene-switch" role="group" aria-label="显示方式"><button id="show-map" aria-controls="map-panel" aria-pressed="true" type="button">路线地图</button><button id="show-film" aria-controls="film-panel" aria-pressed="false" type="button">江岸短片</button></div></div>
+<div id="film-panel" role="region" aria-label="汉口示例短片" hidden>
+<div class="film-stage"><video id="film" controls playsinline preload="none" poster="media/hankou-poster.jpg" src="media/hankou-route.mp4" aria-label="汉口江岸示例短片，AI 写实重现，非实拍" aria-describedby="film-caption"></video><span class="film-mark">AI 写实重现 · 非实拍</span></div>
 <div class="film-caption" id="film-caption"><b>一段汉口，一场赴约。</b><p>固定示例短片，不随你的行程变化。地点为 AI 重现的场景主题，画面未逐处核实。</p>
 <div class="chapters" role="group" aria-label="短片章节">
 <button id="chapter-0" type="button" aria-pressed="true"><span>00:00</span> 江汉关 / 汉口江岸</button>
@@ -43,8 +49,10 @@ form{border-top:1px solid var(--line);border-bottom:1px solid var(--line);paddin
 <p class="film-hint" id="chapter-map-note">在地图上看江汉路站出发点；不把片头当作该站实景。</p>
 <p id="film-error" role="status" hidden>短片暂时无法播放，可以切换路线地图。</p></div>
 </div>
-<div id="map-panel" role="region" aria-label="当前行程俯瞰路线图" hidden>
+<div id="map-panel" role="region" aria-label="当前行程俯瞰路线图">
 <div id="flight"><p class="scene-fallback">俯瞰地图组件未加载。下方仍可查看步行安排。</p></div>
+<div id="map-legs" class="segment-bar" role="group" aria-label="单独查看步行路段"></div>
+<p id="map-leg-note" class="map-leg-note" role="status"></p>
 <p id="scene-state" class="scene-state" role="status" hidden></p>
 <p id="map-context" class="map-context" role="status" hidden></p>
 <button id="map-film" type="button" class="scene-link map-return" hidden>看对应短片章节 →</button>
@@ -121,7 +129,7 @@ const $=id=>document.getElementById(id);
 const place=i=>places[i][0];
 for(const id of ['from','to'])places.forEach(([name],i)=>{if(enabled(i))$(id).add(new Option(name+(geodata.stops[name].approximate?' · 参考点':''),i,i===(id==='from'?0:2),i===(id==='from'?0:2)));});
 let base, current, history=[];
-let flight, latestPlaces=[], latestPaths=[];
+let flight, latestPlaces=[], latestPaths=[], segmentIndex=-1;
 const CHAPTERS=[
  {time:0,map:'江汉路站',note:'在地图上看江汉路站出发点；不把片头当作该站实景。'},
  {time:3.1,map:'黎黄陂路',note:'在地图上看这条示例路线的中途站。'},
@@ -142,7 +150,7 @@ function showScene(view){
    flight=window.WuhanFlight.mount(host,{onFocus:name=>{
     const chapter=CHAPTERS.findIndex(c=>c.map===name);
     if(chapter>=0)mapChapter=chapter;
-   }});
+   },onOverview:()=>setSegment(-1,{refit:false})});
    flight.setRoute(latestPlaces,latestPaths);
   }catch(e){console.error('地图场景未能加载',e);}
  }
@@ -164,6 +172,7 @@ function seekChapter(i){
  setChapter(i);
  pendingSeek=i;
  if(film.readyState>0)applySeek();
+ else if(film.networkState===0||film.networkState===1){film.preload='metadata';film.load?.();}
 }
 function applySeek(){
  if(pendingSeek===null||!Number.isFinite(film.duration))return;
@@ -194,9 +203,41 @@ film.onerror=()=>{$('film-error').hidden=false;};
 const build=()=>route(base);
 const describe=r=>r.selected?place(r.selected.id):'直达';
 const lengthText=m=>m>=1000?(m/1000).toFixed(2)+' 公里':Math.round(m)+' 米';
+function segmentControls(r){
+ if(!r.paths?.some(p=>p.meters>0))return '';
+ return '<span class="segment-title">看路段</span>'+r.paths.map((p,i)=>p.meters?'<button type="button" data-segment="'+i+'" aria-pressed="false">第 '+(i+1)+' 段 · '+p.minutes+' 分钟</button>':'').join('')+'<button type="button" data-segment="-1" aria-pressed="true">全程</button>';
+}
+function setSegment(index,{refit=true,fromTimeline=false}={}){
+ if(draft||!current?.paths||(index!==-1&&!current.paths[index]?.meters))return false;
+ if(fromTimeline)showScene('map');
+ segmentIndex=index;
+ const leg=current.paths[index];
+ $('map-leg-note').textContent=index===-1?'':latestPlaces[index]+' → '+latestPlaces[index+1]+' · '+lengthText(leg.meters)+' · 约 '+leg.minutes+' 分钟';
+ if(refit)flight?.selectSegment?.(index);
+ for(const section of [$('map-legs'),$('view')]){
+  for(const b of (section.querySelectorAll?.('[data-segment]')||[]))b.setAttribute('aria-pressed',String(+b.dataset.segment===index));
+ }
+ if(fromTimeline)$('map-legs').querySelector?.('[data-segment="'+index+'"]')?.focus();
+ return true;
+}
+function routeClick(e,fromTimeline){
+ const b=e.target?.closest?.('button[data-segment]');
+ if(b)setSegment(+b.dataset.segment,{fromTimeline});
+}
+$('map-legs').onclick=e=>routeClick(e,false);
+$('view').onclick=e=>routeClick(e,true);
+$('edit-trip').onclick=()=>{$('to').focus();};
+function departure(r){
+ if(draft)return '<p class="departure-unavailable">出发安排未应用</p><p class="departure-note">下方保留上一次路线。提交后会重新算到达时间。</p>';
+ if(!Number.isFinite(r?.arrival))return '<p class="departure-unavailable">'+(r?.state==='unknown'?'暂无可核实路线':'先检查出发和到达时间')+'</p><p class="departure-note">不能估算时间时，不会用直线代替。</p>';
+ const slack=r.slack<0?'预计晚 '+(-r.slack)+' 分钟':r.slack<reserve?'余 '+r.slack+' 分钟 · 缓冲不足':'余 '+r.slack+' 分钟';
+ return '<div class="departure-title"><span>预计到达</span><strong>'+time(r.arrival)+'</strong></div><p class="departure-note">步行约 '+lengthText(r.meters)+' <span aria-hidden="true">·</span> '+slack+'</p>';
+}
 function draw(note=''){
  const r=current,s=r.selected;
- updateMapContext();
+ segmentIndex=-1;$('view').classList?.remove('is-draft');updateMapContext();
+ $('departure-data').innerHTML=departure(r);
+ $('map-legs').innerHTML=segmentControls(r);$('map-leg-note').textContent='';
  if(!Number.isFinite(r.arrival)){
   sceneRoute([]); $('scene-state').hidden=false; $('scene-state').textContent=r.state==='unknown'?'离线数据没有可用的连续步行路线。地图不会用直线代替。':'补齐出发安排后才能更新地图路线。';
   $('view').innerHTML='<p class="change">'+(r.state==='unknown'?'当前两个点之间没有可核实的步行路线，不能估算时间。请换一组地点或在正式导航中核对。':'请填写两个有效时刻，最晚到达时间须晚于出发。本版不排跨日行程。')+'</p>';
@@ -208,9 +249,13 @@ function draw(note=''){
  const heading=s?('留一站：'+place(s.id)):r.state==='late'?'按这组时间，来不及。':'不绕路，直接赴约。';
  const advice=s?places[s.id][3]:r.state==='late'?'跳过所有停留。先核实更快的交通方式，或联系对方调整到达时间。':r.state==='tight'?'直走预计能赶上，但不足 15 分钟缓冲。行前先核实实际耗时。':'这段时间留给走路和找入口，不另加停留。';
  const status=(r.slack<0?'预计晚 '+(-r.slack)+' 分钟':'预计提前 '+r.slack+' 分钟')+' · 步行约 '+lengthText(r.meters);
- const row=(t,name,desc,key=false)=>'<li><time class="clock'+(key?' key':'')+'">'+time(t)+'</time><div><b>'+name+'</b><p>'+desc+'</p></div></li>';
- const timeline=row(r.depart,place(r.from)+' · 出发',r.direct===0?'起点与终点相同':(s?'第一段约 '+s.a+' 分钟':'全程约 '+r.direct+' 分钟'))+
- (s?row(s.at,place(s.id)+' · '+places[s.id][2],'停约 '+s.stay+' 分钟，'+time(s.leave)+' 按计划离开'):'')+
+ const row=(t,name,desc,key=false,legIndex=-1)=>{
+  const p=r.paths[legIndex];
+  return '<li><time class="clock'+(key?' key':'')+'">'+time(t)+'</time><div><b>'+name+'</b><p>'+desc+'</p>'+
+  (p?.meters?'<button class="timeline-segment" type="button" data-segment="'+legIndex+'" aria-pressed="false">地图看第 '+(legIndex+1)+' 段 <span aria-hidden="true">↗</span></button>':'')+'</div></li>';
+ };
+ const timeline=row(r.depart,place(r.from)+' · 出发',r.direct===0&&!s?'起点与终点相同':(s?'第一段步行约 '+s.a+' 分钟 · '+lengthText(r.paths[0].meters):'步行约 '+r.direct+' 分钟 · '+lengthText(r.paths[0].meters)),false,0)+
+ (s?row(s.at,place(s.id)+' · '+places[s.id][2],'停约 '+s.stay+' 分钟，'+time(s.leave)+' 按计划离开。下一段步行约 '+s.b+' 分钟 · '+lengthText(r.paths[1].meters),false,1):'')+
  row(r.arrival,place(r.to)+' · 预计到达',(s?'后一段步行约 '+s.b+' 分钟 · ':'')+'约定最晚 '+time(r.deadline),true);
  const cutoff=s?s.latest:r.latest;
  const metric=cutoff>=0?'为保留 15 分钟缓冲，'+(s?'最晚离开这一站':'最晚从起点出发')+' <strong>'+time(cutoff)+'</strong>。':'在当天出发也留不到 15 分钟缓冲。';
@@ -233,7 +278,8 @@ function adjust(kind){
  draw(label+'。'+(oldStop!==newStop?oldStop+' → '+newStop+'；':'')+'预计到达 '+time(old.arrival)+' → '+time(current.arrival)+'，截止不变。');
 }
 $('form').oninput=()=>{
- draft=true;updateMapContext();
+ draft=true;$('view').classList?.add('is-draft');updateMapContext();
+ $('departure-data').innerHTML=departure(current);$('map-legs').innerHTML='';$('map-leg-note').textContent='';flight?.selectSegment?.(-1);
  $('scene-state').hidden=false; $('scene-state').textContent='出发安排已修改，地图仍显示上一次路线。';
  const msg=$('view').querySelector('.change');
  if(msg)msg.textContent='出发安排已修改。点击上方按钮，查看新的行程。';
@@ -243,5 +289,5 @@ $('form').onsubmit=e=>{e.preventDefault();read();showScene('map');$('result').fo
 $('delay').onclick=()=>adjust('delay');
 $('skip').onclick=()=>adjust('skip');
 $('undo').onclick=()=>{if(history.length){base=history.pop();current=build();draw('已恢复上一次行程。');}};
-read();
+read();showScene('map');
 </script></body></html>

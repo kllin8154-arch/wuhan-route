@@ -1,9 +1,9 @@
 // Canvas renderer for a local OpenStreetMap-derived snapshot. No network requests.
 window.WuhanFlight=(()=>{
- function mount(host,{onFocus}={}){
+ function mount(host,{onFocus,onOverview}={}){
   const data=window.HankouGeodata;
   if(!data?.bounds||!data?.ways?.length){
-   host.innerHTML='<p class="scene-fallback">地理数据不可用，不能显示地图或补画路线。</p>';return {setRoute(){},focusStop(){return false;}};
+   host.innerHTML='<p class="scene-fallback">地理数据不可用，不能显示地图或补画路线。</p>';return {setRoute(){},focusStop(){return false;},selectSegment(){return false;}};
   }
   host.innerHTML='<div class="map-shell"><div class="map-top"><span>汉口 · 步行路网</span><div class="map-controls" role="group" aria-label="地图缩放"><button type="button" data-map="out" aria-label="缩小">−</button><button type="button" data-map="in" aria-label="放大">＋</button><button type="button" data-map="fit">全览</button></div></div><canvas tabindex="0" aria-label="汉口步行地图，方向键平移，正负键缩放，Home 回到路线全览"></canvas><div class="map-pins" role="group" aria-label="路线站点"></div><p class="map-place-note" role="status"></p><div class="map-foot"><span class="map-scale" aria-hidden="true"></span><span><a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <time></time></span></div></div>';
   const q=s=>host.querySelector(s), cv=q('canvas'), c=cv.getContext('2d');
@@ -18,7 +18,7 @@ window.WuhanFlight=(()=>{
   const areas=w=>w.kind==='park'||w.kind==='landmark';
   const drawOrder=[rawWays.filter(water),rawWays.filter(areas),rawWays.filter(w=>!water(w)&&!areas(w))];
   const pointers=new Map();
-  let w=0,h=0,size=1,cx=box[0]/2,cy=box[1]/2,baseZoom=0.16,zoom=0.16,route=[],names=[],focus='',pinPx=[],frame=0,tap=null;
+  let w=0,h=0,size=1,cx=box[0]/2,cy=box[1]/2,baseZoom=0.16,zoom=0.16,route=[],names=[],focus='',activeSegment=-1,pinPx=[],frame=0,tap=null;
   const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
   const pxy=([x,y])=>[w/2+(x-cx)*zoom,h/2+(y-cy)*zoom];
   const unxy=([x,y])=>[cx+(x-w/2)/zoom,cy+(y-h/2)/zoom];
@@ -33,7 +33,7 @@ window.WuhanFlight=(()=>{
   }
   function fit(){
    if(!w||!h)return;
-   const pts=[...route.flat(),...names.map(point).filter(Boolean)];
+   const pts=activeSegment>=0&&route[activeSegment]?.length?route[activeSegment]:[...route.flat(),...names.map(point).filter(Boolean)];
    let xx=[0,box[0]],yy=[0,box[1]];
    if(pts.length>1){xx=pts.map(p=>p[0]);yy=pts.map(p=>p[1]);}
    const spanX=Math.max(350,Math.max(...xx)-Math.min(...xx)),spanY=Math.max(350,Math.max(...yy)-Math.min(...yy));
@@ -60,7 +60,8 @@ window.WuhanFlight=(()=>{
     const minor=/residential|unclassified|living/.test(f.kind||'');
     line(f.points,major?'#d0b68b':minor?'#d3c8b5':'#d7ccbb',major?2.8:minor?1.55:0.9);
    });
-   route.forEach(seg=>{if(seg.length>1){line(seg,'#fffaf0',8);line(seg,'#8a2f27',4);}});
+   route.forEach((seg,i)=>{if(seg.length>1&&i!==activeSegment){line(seg,'#fffaf0',8);line(seg,activeSegment===-1?'#8a2f27':'#9e8d7b',activeSegment===-1?4:3);}});
+   if(activeSegment>=0&&route[activeSegment]?.length>1){line(route[activeSegment],'#fffaf0',10);line(route[activeSegment],'#8a2f27',6);}
    const printed=new Set(),labels=[],markers=names.map(point).filter(Boolean).map(pxy);
    c.font='11px system-ui';c.textAlign='center';c.textBaseline='middle';
    for(const f of [...drawOrder[2],...drawOrder[0]]){
@@ -116,12 +117,13 @@ window.WuhanFlight=(()=>{
   cv.addEventListener('pointerup',e=>release(e,true));cv.addEventListener('pointercancel',e=>release(e,false));
   cv.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();factor(Math.exp(-e.deltaY*.004),...local(e));}},{passive:false});
   cv.addEventListener('keydown',e=>{
-   const actions={'+':()=>factor(1.35),'=':()=>factor(1.35),'-':()=>factor(1/1.35),Home:fit,ArrowLeft:()=>move(46,0),ArrowRight:()=>move(-46,0),ArrowUp:()=>move(0,46),ArrowDown:()=>move(0,-46)};
+   const actions={'+':()=>factor(1.35),'=':()=>factor(1.35),'-':()=>factor(1/1.35),Home:overview,ArrowLeft:()=>move(46,0),ArrowRight:()=>move(-46,0),ArrowUp:()=>move(0,46),ArrowDown:()=>move(0,-46)};
    if(actions[e.key]){e.preventDefault();actions[e.key]();}
   });
   q('[data-map="in"]').onclick=()=>factor(1.35);
   q('[data-map="out"]').onclick=()=>factor(1/1.35);
-  q('[data-map="fit"]').onclick=fit;
+  function overview(){selectSegment(-1);onOverview?.();}
+  q('[data-map="fit"]').onclick=overview;
   function focusStop(name){
    const loc=point(name);if(!loc||!names.includes(name))return false;
    focus=name;[cx,cy]=loc;
@@ -129,10 +131,14 @@ window.WuhanFlight=(()=>{
    for(const b of pinlist.children)b.setAttribute('aria-pressed',String(b.dataset.pin===focus));
    repaint();onFocus?.(name);return true;
   }
+  function selectSegment(index){
+   if(index!==-1&&!route[index]?.length)return false;
+   activeSegment=index;fit();return true;
+  }
   function setRoute(newNames,paths=[]){
-   const keepFocus=JSON.stringify(newNames)===JSON.stringify(names);
-   names=newNames;route=paths.filter(p=>p.coordinates.length).map(p=>p.coordinates.map(project));
-   if(keepFocus){repaint();return;}
+   const sameRoute=JSON.stringify(newNames)===JSON.stringify(names);
+   names=newNames;route=paths.map(p=>p.coordinates.map(project));activeSegment=-1;
+   if(sameRoute){fit();return;}
    focus='';pinlist.replaceChildren();q('.map-place-note').textContent='';
    [...new Set(names)].forEach((name,i)=>{
     if(!point(name))return;
@@ -143,7 +149,7 @@ window.WuhanFlight=(()=>{
    fit();
   }
   const ro=new ResizeObserver(resize);ro.observe(cv);resize();
-  return {setRoute,focusStop,destroy(){ro.disconnect();cancelAnimationFrame(frame);host.replaceChildren();}};
+  return {setRoute,focusStop,selectSegment,destroy(){ro.disconnect();cancelAnimationFrame(frame);host.replaceChildren();}};
  }
  return {mount};
 })();
