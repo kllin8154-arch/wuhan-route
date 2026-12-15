@@ -8,13 +8,22 @@ window.HankouSceneView=(()=>{
   if(!spots.length)return null;
   return spots.map(s=>[s.when,s.detail].filter(Boolean).join(' · ')).join(' / ');
  }
- function start(dialog,{context=()=>null,point=()=>null,fallbackFocus=()=>null,pause=()=>{}}={}){
+ function start(dialog,{context=()=>null,point=()=>null,fallbackFocus=()=>null,pause=()=>{},inspectMap=()=>null,filmFor=()=>null,playFilm=()=>{}}={}){
   const select=s=>dialog.querySelector(s);
   const photo=select('.scene-photo'),box=select('.scene-photo-area'),sheet=select('.scene-sheet'),placeholder=select('.scene-placeholder'),closeButton=select('#scene-close');
   const phase=select('#scene-phase'),title=select('#scene-title'),description=select('#scene-description'),caveat=select('#scene-caveat');
   const plan=select('#scene-plan'),photoCaption=select('#scene-photo-caption'),rights=select('#scene-rights'),mapLink=select('#scene-map-link'),sourceLink=select('#scene-source');
   const session=Math.random().toString(36).slice(2);
-  let current=null,trigger=null,savedTrigger=null,imageVersion=0,waitingBack=false;
+  let current=null,trigger=null,savedTrigger=null,imageVersion=0,waitingBack=false,clearMap=null;
+  const map=select('#scene-map'),mapToggle=select('#scene-map-mode'),photoToggle=select('#scene-photo-mode'),filmButton=select('#scene-film');
+  function pick(view){
+   const usePhoto=view==='photo';
+   box.hidden=!usePhoto;map.hidden=usePhoto;
+   mapToggle.setAttribute('aria-pressed',String(!usePhoto));photoToggle.setAttribute('aria-pressed',String(usePhoto));
+   phase.hidden=!usePhoto;
+  }
+  mapToggle.onclick=()=>pick('map');
+  photoToggle.onclick=()=>pick('photo');
   function setLink(link,url,label){
    const href=safeHttps(url);
    link.hidden=!href;
@@ -65,7 +74,12 @@ window.HankouSceneView=(()=>{
    if(trigger)savedTrigger=trigger;
    current=name;waitingBack=false;
    pause();render(name);
+   pick('map');
+   const clip=filmFor(name);
+   filmButton.hidden=!clip;filmButton.onclick=()=>playFilm(clip,name);
    dialog.showModal();
+   // This second local canvas is independent; the original route map stays untouched.
+   clearMap=inspectMap(name,map);
    sheet.scrollTop=0;closeButton.focus({preventScroll:true});
    if(writeState){
     try {
@@ -78,6 +92,7 @@ window.HankouSceneView=(()=>{
   function dismiss(){
    if(!current)return;
    current=null;waitingBack=false;
+   if(clearMap)clearMap();clearMap=null;
    ++imageVersion;photo.onload=photo.onerror=null;photo.removeAttribute('src');
    dialog.close();
    const target=trigger?.isConnected?trigger:fallbackFocus();

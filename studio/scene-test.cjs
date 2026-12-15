@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
 const listeners={},events=[],entries=[{parent:'preserved'}];let index=0;
 const window={history:{get state(){return entries[index]},pushState(s){entries.splice(++index,entries.length,s)},back(){if(index){index--;listeners.popstate({state:this.state});}},forward(){if(index<entries.length-1){index++;listeners.popstate({state:this.state});}}},addEventListener(k,cb){listeners[k]=cb;}};
-const element=(name='')=>({name,hidden:false,attrs:{},focus(){events.push('focus:'+name)},isConnected:true,children:[],classList:{keys:new Set(),add(k){this.keys.add(k)},remove(k){this.keys.delete(k)}},append(...a){this.children.push(...a)},replaceChildren(){this.children=[]},removeAttribute(k){delete this[k];}});
+const element=(name='')=>({name,hidden:false,attrs:{},focus(){events.push('focus:'+name)},isConnected:true,setAttribute(k,v){this.attrs[k]=v;},children:[],classList:{keys:new Set(),add(k){this.keys.add(k)},remove(k){this.keys.delete(k)}},append(...a){this.children.push(...a)},replaceChildren(){this.children=[]},removeAttribute(k){delete this[k];}});
 const slots={},dialog=element('dialog'),modalListeners={};let pause=0,fallbacks=0;
 dialog.querySelector=s=>slots[s]??=element(s);
 dialog.addEventListener=(k,f)=>modalListeners[k]=f;
@@ -26,6 +26,9 @@ assert.equal(events.at(-1),'focus:#scene-close');assert.equal(pause,1);
 assert.equal(window.history.state.parent,'preserved');
 assert.equal(slots['#scene-title'].textContent,'平和打包厂');
 assert.match(slots['#scene-plan'].textContent,/11:22/);
+assert.equal(slots['#scene-map-mode'].attrs['aria-pressed'],'true');
+slots['#scene-photo-mode'].onclick();
+assert.equal(slots['#scene-photo-mode'].attrs['aria-pressed'],'true');
 assert.equal(slots['#scene-phase'].textContent,'正在加载照片');
 const photo=slots['.scene-photo'];assert.match(photo.src,/pinghe\.webp$/);
 photo.onload();assert.equal(photo.hidden,false);assert.ok(slots['.scene-photo-area'].classList.keys.has('is-photo'));

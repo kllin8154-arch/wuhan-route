@@ -24,11 +24,33 @@ form{border-top:1px solid var(--line);border-bottom:1px solid var(--line);paddin
 /* Trip first; film is optional, never in place of the current estimate. */
 .departure{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 18px;padding:11px 14px;background:#ede3d1;border:1px solid #ded0ba;border-left:3px solid var(--red)}.departure-title{display:flex;gap:10px;align-items:baseline}.departure-title span,.departure-note{font-size:13px;color:#5e4c3f}.departure-title strong{font:700 28px/1.05 ui-monospace,monospace;color:var(--red);letter-spacing:-.04em}.departure-unavailable{font-weight:700}.departure a{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 6px;font-size:13px;font-weight:700;text-underline-offset:3px}.map-controls button,.map-pins button,.scene-switch button{min-height:44px}.segment-bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;margin:6px 0 0}.segment-bar:empty,.map-leg-note:empty{display:none}.map-leg-note{font-size:12px;color:var(--muted);margin:5px 0 0}.segment-title{font-size:12px;color:var(--muted);margin-right:1px}.segment-bar button{min-height:44px;border:1px solid var(--line);background:#fbf6ed;padding:4px 9px;font-size:12px}.segment-bar [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}.timeline-segment{background:transparent;border:0;font-size:13px;color:var(--red);text-decoration:underline;text-underline-offset:3px;padding:0;min-height:44px}.timeline-segment[aria-pressed=true]{font-weight:700}.is-draft .timeline-segment{display:none}.show-status{font-size:13px}
 @media(max-width:820px){.top{padding-bottom:13px}.departure{margin-bottom:11px;padding:9px 10px}.departure-title strong{font-size:25px}.departure-note{font-size:12px}.scene-switch button{font-size:12px;padding-inline:7px}.atlas-head{gap:5px}.atlas-head .cap{letter-spacing:.07em}.map-shell canvas{height:clamp(270px,55svh,375px)}}
-</style><link rel="stylesheet" href="scene-view.css"></head>
+</style><link rel="stylesheet" href="scene-view.css"><link rel="stylesheet" href="city.b2a18cb7354d.css"></head>
 <body><header><span class="brand">江城留白</span><span class="edition">武汉 · 汉口步行小记</span></header>
 <main>
-<div class="top"><div><p class="kicker cap">汉口手记 · 第一站</p><h1>赴约前，<span>留一站。</span></h1><p class="intro">赴约时间不变，沿江多看一眼。</p></div>
+<div id="city-intro" class="top">
+ <div><p class="kicker cap">WUHAN / 武汉</p><h1 class="city-mast">沿江，<em>看武汉。</em></h1><p class="city-intro-note">看一站，或从你所在的地方出发。</p></div>
 </div>
+<nav class="mode-pick" aria-label="武汉出行方式">
+ <button id="mode-city" type="button" aria-pressed="true" aria-controls="city-page">全城地图</button>
+ <button id="mode-walk" type="button" aria-pressed="false" aria-controls="walk-page">汉口步行</button>
+ <button id="city-master" type="button" class="film-global" aria-haspopup="dialog" hidden>▶ 看武汉</button>
+</nav>
+<section id="city-page" aria-label="武汉全城地图与路线">
+ <div class="city-grid">
+  <div>
+   <div class="city-map"><p class="city-map-caption"><b>武汉三镇</b>景区 / 抵达点</p><canvas id="city-canvas" aria-hidden="true"></canvas><div id="city-markers" class="city-markers" role="group" aria-label="城市地点标记"></div></div>
+   <p class="city-credit">地点总览 · <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">© OpenStreetMap</a></p>
+  </div>
+  <div class="city-aside" id="city-selection">
+   <div id="city-places" class="city-places" role="group" aria-label="武汉目的地"></div>
+   <span class="city-eyebrow" id="city-area"></span><h2 id="city-name"></h2><p id="city-note"></p>
+   <div class="city-fields"><label>从哪儿出发<select id="city-origin"></select></label><label>怎么走<select id="city-mode"><option value="bus">公交 / 地铁</option><option value="car">驾车</option><option value="walk">步行</option></select></label></div>
+   <div class="city-action"><a id="city-nav" class="primary" rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">在高德查路线 ↗</a><button class="text-btn" id="city-walk" type="button" hidden>在本站排汉口步行</button><button class="text-btn" id="city-film" type="button" hidden>看这站短片 ▶</button></div>
+   <div class="city-location"><button id="city-locate" class="text-btn" type="button">◎ 使用当前位置</button><p class="loc-state">本站不上传或保存位置。</p><p id="city-location-state" class="loc-state" role="status"></p><button id="city-location-use" class="text-btn" type="button" hidden>用附近路网点开始</button></div>
+  </div>
+ </div>
+</section>
+<div id="walk-page" hidden>
 <section class="departure" aria-label="当前行程概览">
 <div id="departure-data" aria-live="polite"><p>正在读取离线路网。</p></div>
 <a id="edit-trip" href="#form">改出发安排 <span aria-hidden="true">↘</span></a>
@@ -58,33 +80,46 @@ form{border-top:1px solid var(--line);border-bottom:1px solid var(--line);paddin
 <button id="map-film" type="button" class="scene-link map-return" hidden>看对应短片章节 →</button>
 </div>
 </div>
-<div class="itinerary"><form id="form"><label>到哪儿<select id="to"></select></label><label>最晚几点到<input id="deadline" type="time" value="11:45" required></label><label>从哪出发<select id="from"></select></label><label>几点出发<input id="start" type="time" value="10:30" required></label><button class="primary" type="submit">安排这一程&nbsp; →</button><p class="formnote">武汉当地同一天 · 默认留 15 分钟缓冲 · 步行按约 4.3 公里/小时估算</p></form>
+<div class="itinerary"><form id="form"><label>到哪儿<select id="to"></select></label><label>最晚几点到<input id="deadline" type="time" value="11:45" required></label><label>从哪出发<select id="from"></select></label><label>几点出发<input id="start" type="time" value="10:30" required></label><button class="primary" type="submit">安排这一程&nbsp; →</button><p class="formnote">同一天 · 预留 15 分钟 · 步速约 4.3 公里/小时</p><p id="walk-loc-note" class="formnote" hidden></p><button id="clear-location" type="button" class="text-btn" hidden>清除本次定位</button></form>
 <p class="cap section-cap">02 / 我在武汉的一站</p><div id="view" aria-live="polite"></div>
 <div id="tools" class="tools" hidden><button id="skip">跳过这一站</button><button id="delay">试试晚 15 分钟</button><button id="undo">撤销刚才的调整</button></div>
-<p class="caution">采用离线街道路网，不含实时路况、天气、开放时间和准确入口。行前请核对。</p></div></div></section>
-<details><summary>关于这一站和武汉</summary><p>停留点只推荐一个，优先考虑不必进馆的汉口街区；若停留后不足 15 分钟缓冲，就不加这一站。地图使用开源街道和地理数据；参考站点不是精确入口。写实短片为 AI 生成，不是无人机实拍。可参阅<a href="https://www.wuhan.gov.cn/ztzl/25zt/zjwhxq/202505/t20250521_2584437.shtml" rel="noopener noreferrer">武汉市政府的江岸区街区介绍</a>。</p><p>独立演示 · 相关公开资料：<a href="https://www.dlife.love/community/" rel="noopener noreferrer">数命 SPU 社区</a> / <a href="https://www.dlife.love/saig/" rel="noopener noreferrer">SAIG 赛事</a>。与主办方无隶属关系。</p></details>
+<p class="caution">采用离线街道路网，不含实时路况、天气、开放时间和准确入口。行前请核对。</p></div></div></section></div>
+<details><summary>地图、定位与影片来源</summary><p>停留点只推荐一个，优先考虑不必进馆的汉口街区；若停留后不足 15 分钟缓冲，就不加这一站。地图使用开源街道和地理数据；参考站点不是精确入口。写实短片为 AI 生成，不是无人机实拍。可参阅<a href="https://www.wuhan.gov.cn/ztzl/25zt/zjwhxq/202505/t20250521_2584437.shtml" rel="noopener noreferrer">武汉市政府的江岸区街区介绍</a>。</p><p>独立演示 · 相关公开资料：<a href="https://www.dlife.love/community/" rel="noopener noreferrer">数命 SPU 社区</a> / <a href="https://www.dlife.love/saig/" rel="noopener noreferrer">SAIG 赛事</a>。与主办方无隶属关系。</p></details>
 </main>
+<dialog id="city-movie" class="film-dialog" aria-labelledby="city-movie-title">
+ <div class="film-head"><h2 id="city-movie-title"></h2><button id="city-movie-close" type="button">返回地图</button></div>
+ <video id="city-movie-player" controls playsinline preload="none"></video>
+ <p id="city-movie-caption"></p><div id="city-movie-links" class="film-links"></div>
+</dialog>
 <dialog id="place-scene" aria-modal="true" aria-labelledby="scene-title">
  <div class="scene-layout">
-  <div class="scene-photo-area"><img class="scene-photo" hidden alt=""><p class="scene-placeholder" role="status"></p></div>
-  <div class="scene-toolbar"><small id="scene-phase">地点资料</small><button class="scene-close" id="scene-close" type="button">返回行程</button></div>
+  <div id="scene-map" class="scene-geography" aria-label="地点周边步行地图"></div>
+  <div class="scene-photo-area" hidden><img class="scene-photo" hidden alt=""><p class="scene-placeholder" role="status"></p></div>
+  <div class="scene-toolbar"><div class="scene-mode" role="group" aria-label="地点显示方式"><button id="scene-map-mode" type="button" aria-pressed="true">地图</button><button id="scene-photo-mode" type="button" aria-pressed="false">实照</button></div><button class="scene-close" id="scene-close" type="button">返回行程</button></div>
   <article class="scene-sheet" aria-label="地点详卡">
-   <p class="scene-kicker">从地图，到现场</p>
-   <h2 id="scene-title"></h2><p class="scene-copy" id="scene-description"></p>
+   <p class="scene-kicker">从地图，到现场</p><small id="scene-phase" class="scene-phase"></small>
+   <h2 id="scene-title"></h2><p class="scene-copy" id="scene-description"></p><button id="scene-film" class="text-btn" type="button" hidden>看这个地点的短片 ▶</button>
    <dl class="scene-info"><div><dt>在这条行程里</dt><dd id="scene-plan"></dd></div><div><dt>出发前核对</dt><dd id="scene-caveat"></dd></div></dl>
    <div class="scene-credit"><p hidden id="scene-photo-caption"></p><p hidden id="scene-rights"></p><div class="scene-links"><a hidden target="_blank" rel="noopener noreferrer" id="scene-source">查看照片原件 ↗</a><a hidden target="_blank" rel="noopener noreferrer" id="scene-map-link">在 OpenStreetMap 查此点 ↗</a></div></div>
   </article>
  </div>
 </dialog>
-<footer>江城留白 / 汉口小范围离线演示 · 不读取定位，不保存输入</footer>
+<footer>江城留白 / 汉口小范围离线演示 · 定位需主动授权，不保存</footer>
 <script src="data/hankou.js"></script>
+<script src="data/location-graph.js"></script>
+<script src="location-route.js"></script>
+<script src="data/city.js"></script>
+<script src="data/wuhan-water.js"></script>
+<script src="media/films/catalog.js"></script>
+<script src="city-atlas.a7b0b3e130f8.js"></script>
 <script id="engine">
 const places=[
  ['江汉路站'],['大智路站'],['平和打包厂'],['黎黄陂路',22,'老街散步','不用进馆，也能看见汉口的老街尺度。把时间留给一段慢走，走到路口就折返。'],
  ['兰陵路',20,'街角小歇','留几分钟给临街小店。愿意排队的话，先记住最晚离开的时间。'],
  ['江汉关大楼',15,'看一眼钟楼','只安排街边看钟楼和立面，不把参观博物馆或排队算进计划。'],
  ['汉口江滩',25,'吹一会儿江风','这一站不含乘船。从江边看对岸，天色或天气不合适就直去赴约。'],
- ['吉庆街',18,'一口汉味','短停看一圈街边小吃。不把必须排队的店写进承诺。']
+ ['吉庆街',18,'一口汉味','短停看一圈街边小吃。不把必须排队的店写进承诺。'],
+ ['定位附近路网点',0]
 ];
 const geodata=typeof window!=='undefined'?window.HankouGeodata:null;
 const walkSpeed=72; // m/min = 4.32 km/h
@@ -93,10 +128,13 @@ const hav=(a,b)=>{
  return 12742000*Math.asin(Math.min(1,Math.sqrt(Math.sin((q-p)/2)**2+Math.cos(p)*Math.cos(q)*Math.sin(l/2)**2)));
 };
 const geoName=i=>places[i]?.[0];
+const deviceOrigin=8;let devicePaths=null;
 const enabled=i=>Boolean(geodata?.stops?.[geoName(i)]);
 const geometryCache=new Map();
 function pathFor(a,b){
  if(!enabled(a)||!enabled(b))return null;
+ if(a===deviceOrigin&&b!==deviceOrigin)return devicePaths?.[geoName(b)]||null;
+ if(b===deviceOrigin)return null;
  if(a===b)return {coordinates:[],meters:0,minutes:0};
  const nameA=geoName(a),nameB=geoName(b),key=nameA+'|'+nameB,opposite=nameB+'|'+nameA;
  if(geometryCache.has(key))return geometryCache.get(key);
@@ -117,7 +155,7 @@ function route({to,from,start,deadline,skip=[],delay=0}){
  const direct=directPath.minutes;
  let selected=null, selectedScore=-Infinity;
  for(let i=3;i<places.length;i++){
-   if(i===to||i===from||skip.includes(i))continue;
+   if(i===deviceOrigin||i===to||i===from||skip.includes(i))continue;
    const pathA=pathFor(from,i),pathB=pathFor(i,to);
    if(!pathA||!pathB)continue;
    const a=pathA.minutes,b=pathB.minutes,stay=places[i][1],arrival=depart+a+stay+b;
@@ -307,6 +345,7 @@ function adjust(kind){
  draw(label+'。'+(oldStop!==newStop?oldStop+' → '+newStop+'；':'')+'预计到达 '+time(old.arrival)+' → '+time(current.arrival)+'，截止不变。');
 }
 $('form').oninput=()=>{
+ if(+$('from').value!==deviceOrigin)$('walk-loc-note').hidden=true;
  draft=true;$('view').classList?.add('is-draft');updateMapContext();
  $('departure-data').innerHTML=departure(current);$('map-legs').innerHTML='';$('map-leg-note').textContent='';flight?.selectSegment?.(-1);
  $('scene-state').hidden=false; $('scene-state').textContent='出发安排已修改，地图仍显示上一次路线。';
@@ -321,7 +360,49 @@ $('undo').onclick=()=>{if(history.length){base=history.pop();current=build();dra
 sceneView=window.HankouSceneView?.start($('place-scene'),{
  point:name=>geodata?.stops?.[name],
  context:placeContext,fallbackFocus:()=>$('show-map'),
+ inspectMap:(name,host)=>{
+  const preview=window.WuhanFlight?.mount(host);
+  if(!preview)return null;
+  const names=latestPlaces.includes(name)?latestPlaces:[name];
+  preview.setRoute(names,latestPaths);
+  preview.focusStop(name);
+  return ()=>preview.destroy?.();
+ },
+ filmFor:name=>window.HankouFilms?.attractions?.[name],
+ playFilm:(film,name)=>window.openWuhanFilm?.(film,name),
  pause:()=>{if(typeof film.pause==='function')film.pause();}
 });
-read();showScene('map');
-</script></body></html>
+read();
+if(!$('walk-page').hidden)showScene('map');
+$('clear-location').onclick=()=>{
+ const name=geoName(deviceOrigin);
+ devicePaths=null;
+ if(geodata?.stops)delete geodata.stops[name];
+ const select=$('from');
+ if(+select.value===deviceOrigin)select.value='0';
+ Array.from(select.options||[]).find(o=>+o.value===deviceOrigin)?.remove();
+ $('clear-location').hidden=true;$('walk-loc-note').hidden=true;
+ read();showScene('map');
+};
+window.HankouWalk={
+ enter(){showScene('map');},
+ useLocation(fix,paths){
+  if(!geodata||!fix?.snap||!Object.keys(paths||{}).length)return false;
+  devicePaths=paths;
+  const name=geoName(deviceOrigin);
+  geodata.stops[name]={lon:fix.snap[0],lat:fix.snap[1],anchor:fix.snap,approximate:true,remark:'步行起点已贴合附近的公开路网，不包含当前位置至路网点。'};
+  if(!Array.from($('from').options||[]).some(o=>+o.value===deviceOrigin))$('from').add(new Option(name,deviceOrigin));
+  $('from').value=String(deviceOrigin);
+  const now=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
+  const t=minutes(now);
+  if(Number.isFinite(t)){
+   $('start').value=now;
+   if(minutes($('deadline').value)<=t||!Number.isFinite(minutes($('deadline').value)))$('deadline').value=time(Math.min(1439,t+75));
+  }
+  $('clear-location').hidden=false;
+  $('walk-loc-note').hidden=false;$('walk-loc-note').textContent='从附近路网点开始，不含到达这个点的距离和时间。';
+  read();showScene('map');return true;
+ }
+};
+</script>
+<script src="city-shell.js"></script></body></html>

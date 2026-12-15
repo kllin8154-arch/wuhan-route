@@ -17,3 +17,8 @@ python3 data/check_hankou.py hankou.osm
 ```
 
 上游数据会更新；如源节点或道路编号变更，或某站点缺少连通路径，需重新检查，不能用直线补齐。原始下载文件不需要部署。
+
+## 城市总览与设备定位
+- `city.js` 是编辑挑选的公开景点/枢纽，不是武汉全量数据库。地图公开参考位置按 WGS84 绘制；使用的 Wikidata P625：Q462372（黄鹤楼）、Q4391403（湖北省博物馆）、Q1010546（汉口站）、Q584376（武汉站）、Q5959771（武昌站）；晴川阁建筑用 OSM way 675321040。机场标注代表 T3 附近；东湖听涛与汉口江岸为地方参考点，不是门岗。用在高德的单独点位参见同文件每项公开 POI 链接，未混用 WGS84 与高德坐标。
+- `wuhan-water.js` 是 OSM 长江 9392345 中心线、汉江 27328503 中心线、东湖 20174744 闭合外环的显示数据，为图示按约 4–5 m 容差保留原始顶点子集，河线视觉宽度不表示真实宽度。未闭合的几何不会补成水域。不用于路由。
+- `location-graph.js` 用 `build_location_graph.py` 和已有脚本从 OSM 原始 XML 导出允许步行的有向边；与固定路线使用相同过滤。公开数据及衍生图层依 [ODbL](https://opendatacommons.org/licenses/odbl/1-0/)；© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。它只包含公共路网，无任何设备定位数据。
