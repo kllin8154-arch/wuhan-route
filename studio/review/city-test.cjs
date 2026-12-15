@@ -48,3 +48,25 @@ assert.ok(films.master.duration>=30);assert.ok(count>=6);
 assert.ok(read('index.html').includes('id="city-movie-player" controls playsinline preload="none"'));
 assert.ok(!/localStorage|sessionStorage|fetch\(/.test(read('city-shell.js')+read('location-route.js')));
 console.log('PASS: Wuhan city public route endpoints, privacy filters, actual OSM link-based GPS path, denial/timeout, genuine water vectors and '+count+' film manifest entries.');
+
+let atlasLayouts=0;
+for(const width of [278,318,348,388,550,675,760,940]){
+ for(const height of [305,350,390,430,520,585]){
+  const [west,south,east,north]=base.WuhanCity.bounds,lonCos=.86,scale=Math.min((width-30)/((east-west)*lonCos),(height-33)/(north-south));
+  const items=base.WuhanCity.points.map(p=>({
+   id:p.id,x:width/2+(p.ll[0]-(west+east)/2)*lonCos*scale,y:height/2+((south+north)/2-p.ll[1])*scale,
+   w:Math.max(44,p.name.length*12+20),h:44
+  }));
+  const positions=atlas.labelLayout(width,height,items);
+  const all=[...positions.values()];
+  assert.equal(all.length,9);
+  assert.ok(all.every(Boolean),width+'x'+height);
+  for(const [i,a]of all.entries()){
+   assert.ok(a.x>=0&&a.y>=0&&a.x+a.w<=width&&a.y+a.h<=height);
+   for(const b of all.slice(i+1))assert.ok(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y);
+  }
+  assert.notDeepEqual(positions.get('museum'),positions.get('lake'));
+  atlasLayouts++;
+ }
+}
+console.log('PASS: actual metro/attraction anchor positions laid out across '+atlasLayouts+' width/height cases, zero label hitbox overlaps.');

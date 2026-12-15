@@ -7,6 +7,40 @@
   url.search=new URLSearchParams({from:[...a.nav,a.name].join(','),to:[...b.nav,b.name].join(','),mode,src:'JiangchengLiubai',callnative:'0'}).toString();
   return url.href;
  }
+ // Label geometry is presentation-only. The WGS84 anchor never moves.
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+ function labelLayout(width,height,items){
+  const padding=5,gap=4,placed=[],out=new Map();
+  const blocks=[{x:0,y:0,w:112,h:51},...items.map(p=>({x:p.x-4,y:p.y-4,w:8,h:8}))];
+  const touches=(a,b)=>a.x<b.x+b.w+gap&&a.x+a.w+gap>b.x&&a.y<b.y+b.h+gap&&a.y+a.h+gap>b.y;
+  for(const p of items){
+   const w=p.w,h=p.h;
+   if(w+2*padding>width||h+2*padding>height){out.set(p.id,null);continue;}
+   const near=13,positions=[
+    [p.x+near,p.y-h/2],[p.x-w-near,p.y-h/2],
+    [p.x-w/2,p.y-h-near],[p.x-w/2,p.y+near],
+    [p.x+near,p.y-h-6],[p.x-w-near,p.y+6],
+    [p.x-w-near,p.y-h-6],[p.x+near,p.y+6]
+   ];
+   const edges={x:width-w-padding,y:height-h-padding};
+   let best=null,score=Infinity;
+   function offer(x,y,penalty){
+    const r={x:clamp(x,padding,edges.x),y:clamp(y,padding,edges.y),w,h};
+    if(blocks.some(b=>touches(r,b))||placed.some(b=>touches(r,b)))return;
+    const mx=clamp(p.x,r.x+1,r.x+w-1),my=clamp(p.y,r.y+1,r.y+h-1);
+    const d=Math.hypot(mx-p.x,my-p.y)+penalty;
+    if(d<score){score=d;best={...r,mx,my};}
+   }
+   positions.forEach(([x,y],i)=>offer(x,y,i*1.75));
+   // Dense neighbourhoods can place a leader at the nearest unoccupied box.
+   if(!best){
+    for(let y=padding;y<=edges.y+10;y+=10)for(let x=padding;x<=edges.x+10;x+=10)offer(x,y,0);
+   }
+   if(best)placed.push(best);
+   out.set(p.id,best);
+  }
+  return out;
+ }
  function makeAtlas(host,{switchWalk,openFilm,locate}){
   const q=id=>host.querySelector('#'+id);
   const sites=GRAPH.points.filter(p=>p.kind==='site'),hubs=GRAPH.points.filter(p=>p.kind==='hub');
@@ -38,8 +72,24 @@
    }
    c.textAlign='center';c.textBaseline='middle';c.font='700 12px system-ui';c.fillStyle='#94ac9c';
    for(const [txt,ll]of [['汉口',[114.236,30.593]],['汉阳',[114.207,30.552]],['武昌',[114.346,30.532]],['长江',[114.331,30.592]]])c.fillText(txt,...project(ll));
-   for(const p of GRAPH.points){
-    const [x,y]=project(p.ll),b=labels.querySelector('[data-id="'+p.id+'"]');b.style.left=x+'px';b.style.top=y+'px';
+   const markers=GRAPH.points.map(p=>{
+    const [x,y]=project(p.ll),b=labels.querySelector('[data-id="'+p.id+'"]');
+    b.hidden=false;
+    return {id:p.id,p,b,x,y,w:b.offsetWidth||Math.max(52,p.name.length*12+18),h:b.offsetHeight||44};
+   });
+   const placements=labelLayout(w,h,markers);
+   for(const m of markers){
+    const box=placements.get(m.id),b=m.b;
+    b.hidden=!box;
+    if(box){
+      b.style.left=box.x+'px';b.style.top=box.y+'px';
+      c.beginPath();c.moveTo(m.x,m.y);c.lineTo(box.mx,box.my);c.strokeStyle=m.p.kind==='hub'?'#84a9a1a6':'#e3ba819b';c.lineWidth=1;c.stroke();
+    }
+    c.beginPath();
+    if(m.p.kind==='hub'){
+     c.moveTo(m.x,m.y-4);c.lineTo(m.x+4,m.y);c.lineTo(m.x,m.y+4);c.lineTo(m.x-4,m.y);c.closePath();
+    }else c.arc(m.x,m.y,4,0,Math.PI*2);
+    c.fillStyle=m.p.kind==='hub'?'#94c2b5':'#efc786';c.fill();
    }
   }
   function update(){
@@ -62,7 +112,7 @@
   q('city-mode').onchange=update;
   function button(p,map){
    const b=document.createElement('button');b.type='button';b.dataset.id=p.id;
-   if(map){b.className='city-pin '+p.kind;b.setAttribute('aria-label',p.tag+'：'+p.name);b.innerHTML='<i aria-hidden="true"></i><span></span>';b.lastChild.textContent=p.name;}
+   if(map){b.className='city-pin '+p.kind;b.setAttribute('aria-label',p.tag+'：'+p.name);b.textContent=p.name;}
    else b.textContent=p.name;
    b.onclick=()=>select(p);return b;
   }
@@ -70,6 +120,6 @@
   q('city-walk').onclick=switchWalk;q('city-locate').onclick=locate;
   new ResizeObserver(refresh).observe(atlas);update();refresh();
  }
- root.WuhanAtlas={routeLink,makeAtlas};
+ root.WuhanAtlas={routeLink,makeAtlas,labelLayout};
 })(globalThis);
 
